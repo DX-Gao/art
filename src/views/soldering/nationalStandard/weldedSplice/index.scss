@@ -1,0 +1,864 @@
+@use "@/styles/common.scss" as *;
+/* 可以根据需要添加自定义样式 */
+.app-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: 10px;
+  background-color: #272f38;
+  height: calc(100vh - 123px);
+  display: flex;
+  flex-direction: column;
+
+  /* GridLayout 占满 header 下方剩余高度（scoped 需 :deep 穿透子组件） */
+  :deep(.grid-layout-container) {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* 栅栏布局相关样式 */
+  .grid-layout {
+    display: flex;
+    flex: 1;
+    //  gap: 10px;
+    position: relative;
+    transition: all 0.3s ease;
+    min-height: 0;
+    margin-top: 10px;
+    overflow: hidden;
+
+    /* 隐藏右侧面板时的样式 */
+    &.hide-right {
+      .right-panel {
+        max-width: 0;
+        flex: 0;
+        padding: 0;
+        margin: 0;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+        /* 禁用鼠标事件 */
+      }
+
+      .left-panel {
+        flex: 1;
+        width: 100%;
+      }
+    }
+
+    /* 左侧面板 */
+    .left-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      min-height: 0;
+      background-color: #272f38;
+      border-radius: 8px;
+      box-shadow: -4px 0px 10px 0px rgba(0, 8, 19, 0.35) inset,
+        2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+        -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset;
+      padding: 10px;
+    }
+  }
+
+  /* 右侧面板 */
+  :deep(.right-panel) {
+    flex: 0 0 33%;
+    max-width: 33%;
+    background: #272f38;
+    border-radius: 8px;
+    box-shadow: -4px 0px 10px 0px rgba(0, 8, 19, 0.35) inset,
+      2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+      -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset;
+    padding: 10px;
+    transition: all 0.3s ease;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    .right-content-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .right-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .panel-title {
+        display: flex;
+        width: 140px;
+        height: 35px;
+        padding: 10px 16px;
+        justify-content: center;
+        align-items: center;
+        border-radius: 8px;
+        background: #469cd5;
+        box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+          -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset;
+        color: #272f38;
+        margin: 0 0 6px 0;
+        font-size: 14px;
+        line-height: 35px;
+      }
+      .panel-title-base {
+        display: flex;
+        width: 140px;
+        height: 35px;
+        padding: 10px 16px;
+        justify-content: center;
+        align-items: center;
+        border-radius: 8px;
+        background: #3f444d;
+        @include common-box-shadow;
+        color: #fff;
+        margin: 0 0 6px 0;
+        font-size: 14px;
+        line-height: 35px;
+      }
+    }
+
+    .right-content {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      background: #3f444d;
+      box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+        4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset,
+        -4px -4px 10px 0px rgba(59, 68, 81, 0.5), 6px 6px 10px 0px rgba(0, 0, 0, 0.5);
+      padding: 15px;
+      box-sizing: border-box;
+      overflow: hidden;
+
+      > * {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .info-placeholder {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 14px;
+        text-align: center;
+        padding: 20px;
+        background-color: rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+      }
+
+      .menu-form {
+        flex: 1;
+        overflow: auto;
+        scrollbar-width: none;
+        /* Firefox */
+        -ms-overflow-style: none;
+        /* IE/Edge */
+        max-height: calc(100vh - 235px);
+        /* 限制最大高度，防止内容溢出 */
+
+        &::-webkit-scrollbar {
+          display: none;
+          /* Chrome/Safari/Opera */
+        }
+
+        /* 表单样式，适配右侧面板 */
+        :deep(.el-form) {
+          padding: 5px;
+          height: 100%;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+
+          .el-form-item {
+            margin-bottom: 15px;
+
+            .el-form-item__label {
+              // color: #ffffff;
+              color: #272f38;
+              font-weight: 500;
+              font-size: 13px;
+            }
+
+            .el-input__wrapper,
+            .el-textarea__wrapper {
+              background-color: #fcfefd !important;
+              border-radius: 8px !important;
+              box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+                4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+              border: none !important;
+            }
+
+            .el-input__inner,
+            .el-textarea__inner {
+              color: #3f444d !important;
+            }
+          }
+
+          /* 树选择器样式 */
+          .el-tree-select {
+            width: 100% !important;
+
+            .el-select__wrapper {
+              background-color: #fcfefd !important;
+              border-radius: 8px !important;
+              box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+                4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+              border: none !important;
+            }
+          }
+
+          /* 单选按钮样式 */
+          .el-radio-group {
+            .el-radio {
+              margin-right: 15px;
+              margin-bottom: 8px;
+
+              .el-radio__label {
+                color: #ffffff;
+                font-size: 13px;
+              }
+
+              .el-radio__inner {
+                width: 16px !important;
+                height: 16px !important;
+                border-radius: 4px !important;
+                background: #fcfefd !important;
+                border-color: transparent !important;
+                box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+                  -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset !important;
+              }
+
+              &.is-checked .el-radio__inner {
+                background-color: #00558d !important;
+              }
+            }
+          }
+
+          /* 数字输入框样式 */
+          .el-input-number {
+            width: 100%;
+
+            .el-input-number__decrease,
+            .el-input-number__increase {
+              background-color: #fcfefd !important;
+              border-color: transparent !important;
+              color: #272f38 !important;
+              border-radius: 8px !important;
+              box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+                -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset !important;
+            }
+          }
+
+          /* 表单操作按钮 */
+          .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+            gap: 10px;
+            margin-bottom: 5px;
+
+            .el-button {
+              height: 36px;
+              font-size: 14px;
+
+              &.el-button--primary {
+                background-color: #00558d;
+                border-color: #00558d;
+                color: #ffffff;
+                box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+                  4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset;
+
+                &:hover {
+                  background-color: #006bb4;
+                }
+              }
+
+              &.el-button--default {
+                background-color: #3f444d;
+                border-color: #3f444d;
+                color: #ffffff;
+                box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+                  4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset;
+
+                &:hover {
+                  background-color: #4a5058;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  :deep(.el-form-item) {
+    margin-bottom: 15px;
+
+    .el-form-item__label {
+      // color: #ffffff;
+      color: #272f38;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .el-input__wrapper,
+    .el-textarea__wrapper {
+      background-color: #fcfefd !important;
+      border-radius: 8px !important;
+      box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+        4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+      border: none !important;
+    }
+
+    .el-input__inner,
+    .el-textarea__inner {
+      // color: #3f444d !important;
+      // color: #94a0b8 !important;
+      color: #272f38 !important;
+    }
+  }
+
+  :deep(.el-textarea) {
+    background-color: #fcfefd !important;
+    border-radius: 8px !important;
+    box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+      4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+    border: none !important;
+  }
+
+  /* 单选按钮样式 */
+  :deep(.el-radio-group) {
+    .el-radio {
+      margin-right: 15px;
+      margin-bottom: 8px;
+
+      .el-radio__label {
+        color: #ffffff;
+        font-size: 13px;
+      }
+
+      .el-radio__inner {
+        width: 16px !important;
+        height: 16px !important;
+        border-radius: 4px !important;
+        background: #fcfefd !important;
+        border-color: transparent !important;
+        box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+          -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset !important;
+      }
+
+      &.is-checked .el-radio__inner {
+        background-color: #00558d !important;
+      }
+    }
+  }
+
+  /* 栅栏控制图标样式 */
+  .grid-control-icon {
+    position: absolute;
+    right: 33.5%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 120px;
+    // background-color: #3F444D;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.3s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+    }
+
+    &.active {
+      background-color: rgba(248, 182, 45, 0.1);
+    }
+  }
+
+  /* 右侧面板隐藏时的图标样式 */
+  .grid-layout.hide-right + .grid-control-icon {
+    right: 10px;
+  }
+
+  /* 隐藏PageHeader右侧图标区域 */
+  :deep(.page-header .search-section .right-icons) {
+    display: none !important;
+  }
+
+  /* 自定义操作按钮样式 */
+  :deep(.operation-buttons) {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 5px;
+
+    .operation-btn {
+      background-color: white !important;
+      color: #00558d;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 0 2px;
+    }
+  }
+
+  /* 自定义图标样式 */
+  :deep(svg.icon) {
+    color: #febf3b;
+  }
+}
+
+.table-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE/Edge */
+}
+
+.table-scroll-area::-webkit-scrollbar {
+  display: none;
+  /* Chrome/Safari/Opera */
+}
+
+/* tab 切换条：相对 app-container 整页居中，覆盖在各 tab 头部中间 */
+.welded-tab-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.welded-page-header-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* 梯形面包屑样式 */
+.trapezoid-breadcrumb {
+  margin-left: 0 !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  pointer-events: auto;
+
+  .breadcrumb-item {
+    width: 125px;
+    height: 38px;
+    cursor: pointer;
+    // margin-top: 10px;
+    // line-height: 38px;
+    background-image: url("@/assets/tab/normal.png");
+    text-align: center;
+    font-family: "Alibaba PuHuiTi 3.0";
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 500;
+    color: #fff;
+    margin-top: 9px;
+
+    &.active {
+      background-image: url("@/assets/tab/active.png") !important;
+      filter: drop-shadow(-1px -3px 4px rgba(108, 255, 228, 0.25));
+      color: #39cbdf;
+    }
+  }
+}
+
+.system-info-container {
+  //   margin-top: 16px;
+  flex: 1;
+
+  .box-card {
+    background-color: #fff;
+
+    :deep(.el-card__header) {
+      padding: 12px 20px;
+      border-bottom: 1px solid #2c3038;
+    }
+
+    :deep(.el-card__body) {
+      padding: 20px;
+    }
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 500;
+    // color: #333;
+
+    .header-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    span {
+      font-size: 18px;
+      font-weight: 600;
+    }
+  }
+
+  :deep(.el-form) {
+    margin-top: 10px;
+  }
+
+  :deep(.el-form-item) {
+    margin-bottom: 15px;
+  }
+
+  :deep(.el-form-item__label) {
+    // color: #333;
+    font-weight: normal;
+    padding-right: 10px;
+  }
+
+  :deep(.el-input__wrapper) {
+    background-color: #ccd4db;
+    // background-color: #fff;
+    box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+      2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset;
+    border-color: transparent;
+    border-radius: 8px;
+  }
+
+  :deep(.el-input__inner) {
+    color: #333;
+  }
+
+  .logo-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: 12px;
+
+    .logo-title {
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .logo-upload {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+
+      :deep(.component-upload-image) {
+        width: 100%;
+
+        .el-upload--picture-card {
+          width: 148px;
+          height: 148px;
+          line-height: 146px;
+          background-color: #fff;
+        }
+
+        .el-upload-list__item {
+          width: 148px;
+          height: 148px;
+        }
+      }
+    }
+  }
+
+  :deep(.el-textarea__inner) {
+    // background-color: #ccd4db;
+    background-color: #fff;
+    border-radius: 10px;
+  }
+
+  :deep(.el-select__wrapper) {
+    // background-color: #ccd4db !important;
+    background-color: #fff !important;
+    box-shadow: none !important;
+    border: 1px solid #333;
+  }
+
+  :deep(.el-select__selected-item) {
+    span {
+      color: #8d9197;
+    }
+  }
+
+  .el-select__wrapper,
+  .el-select.el-select--default .el-select__wrapper {
+    box-shadow: inset;
+  }
+}
+
+// 走马灯
+.demonstration {
+  color: var(--el-text-color-secondary);
+}
+
+.el-carousel__item h3 {
+  color: #475669;
+  opacity: 0.75;
+  line-height: 150px;
+  margin: 0;
+  text-align: center;
+}
+
+.el-carousel__item:nth-child(2n) {
+  background-color: #99a9bf;
+}
+
+.el-carousel__item:nth-child(2n + 1) {
+  background-color: #d3dce6;
+}
+
+:deep(.el-collapse-item__header) {
+  color: #333 !important;
+  margin-left: 10px;
+}
+
+:deep(.el-collapse-item__content) {
+  width: 100px;
+}
+
+:deep(.el-collapse-item__wrap) {
+  overflow: auto !important;
+}
+
+:deep(.el-carousel__container) {
+  // height: 350px;
+  // height: calc(100% - 250px);
+  height: 550px;
+}
+
+// tab
+// :deep(.el-tabs__item) {
+//   color: #333;
+// }
+:deep(.el-collapse-item__content) {
+  display: flex !important;
+}
+
+// 图片
+.image-list {
+  display: flex;
+  flex-wrap: wrap;
+
+  .el-image {
+    margin-right: 10px;
+  }
+}
+
+// 日期选择框
+:deep(.el-date-editor.el-input) {
+  width: 100%;
+}
+
+// .sortable-wrapper {
+//   display: flex;
+// }
+.welded-splice {
+  width: 100%;
+  height: 100%;
+  // border-radius: 8px;
+  // background: #dbdee2;
+  // box-shadow: -4px 0 10px 0 rgba(0, 8, 19, 0.35) inset,
+  //   2px 2px 10px 0 rgba(0, 18, 45, 0.8) inset,
+  //   -2px -2px 10px 0 rgba(225, 246, 255, 0.3) inset;
+}
+
+.form-title {
+  color: #272f38;
+  text-align: center;
+  font-family: "Alibaba PuHuiTi 3.0";
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 22px;
+  /* 91.667% */
+  margin-bottom: 16px;
+}
+
+/* 为选中的图片添加高亮样式 */
+// .image-list.active {
+//   border: 2px solid #409eff;
+//   border-radius: 4px;
+// }
+
+/* 添加或修改相关样式 */
+.sortable-wrapper {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: scroll;
+  flex-wrap: wrap;
+  height: 720px;
+  /* 隐藏滚动条 */
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE/Edge */
+}
+
+.sortable-wrapper::-webkit-scrollbar {
+  display: none;
+  /* Chrome/Safari/Opera */
+}
+
+.image-list {
+  display: flex;
+  flex-shrink: 0;
+  margin-right: 10px;
+  cursor: pointer;
+}
+
+.image-list .el-image {
+  min-width: 200px;
+}
+
+/* 为选中的图片添加高亮样式 */
+.image-list.active {
+  border: 2px solid #409eff;
+  border-radius: 4px;
+}
+
+/* 折叠面板标题样式 */
+:deep(.el-collapse-item__header) {
+  color: #333 !important;
+  margin-left: 0 !important;
+  margin-top: 20px;
+  border-top: 1px solid #ddd;
+  border-bottom: none !important;
+  justify-content: center;
+}
+
+/* 折叠面板内容样式 */
+:deep(.el-collapse-item__wrap) {
+  overflow: auto !important;
+  border-bottom: 1px solid #ddd;
+}
+
+:deep(.el-collapse-item__content) {
+  display: flex !important;
+  padding: 10px 0 !important;
+}
+
+/* 轮播图下方的缩略图导航行 */
+.thumbnail-navigation {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+  position: relative;
+}
+
+/* 导航按钮样式 */
+.nav-button {
+  width: 30px;
+  height: 60px;
+  background-color: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 4px;
+  z-index: 10;
+  transition: background-color 0.3s;
+
+  &.left {
+    margin-right: 10px;
+  }
+
+  &.right {
+    margin-left: 10px;
+  }
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  .el-icon {
+    font-size: 20px;
+    color: white;
+  }
+}
+
+/* 缩略图容器 */
+.thumbnail-container {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 10px;
+  padding: 5px 0;
+
+  /* 隐藏滚动条 */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 缩略图项 */
+.thumbnail-item {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 120px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+
+  &.active {
+    border-color: #409eff;
+  }
+
+  .thumbnail-image {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.toggle-icon {
+  transition: transform 0.3s ease;
+  margin-right: 10px;
+  color: #333;
+
+  &.rotated {
+    transform: rotate(180deg);
+  }
+}
+
+.toggle-text {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}

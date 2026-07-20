@@ -1,0 +1,75 @@
+<svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_i_159064_2338)">
+<path d="M16.4802 45.9907C23.9879 45.9907 30.0741 39.9067 30.0741 32.4018C30.0741 24.8968 23.9879 18.8128 16.4802 18.8128C8.97253 18.8128 2.88635 24.8968 2.88635 32.4018C2.88635 39.9067 8.97253 45.9907 16.4802 45.9907Z" fill="#00558D"/>
+</g>
+<g filter="url(#filter1_i_159064_2338)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M42.5823 6.72707H17.5983C16.5973 6.72707 15.7858 7.53827 15.7858 8.53893V13.1907H13.067V8.53893C13.067 6.03727 15.0958 4.00928 17.5983 4.00928H42.5823C45.0849 4.00928 47.1136 6.03727 47.1136 8.53893V40.3213C47.1136 42.8229 45.0849 44.8509 42.5823 44.8509H17.5983C15.0958 44.8509 13.067 42.8229 13.067 40.3213V35.4329H15.7858V40.3213C15.7858 41.3219 16.5973 42.1331 17.5983 42.1331H42.5823C43.5834 42.1331 44.3949 41.3219 44.3949 40.3213V8.53893C44.3949 7.53827 43.5834 6.72707 42.5823 6.72707ZM15.7858 28.4676V20.1559H13.067V28.4676H15.7858Z" fill="#002762"/>
+</g>
+<g filter="url(#filter2_i_159064_2338)">
+<path d="M16.3701 14.5493H12.253C11.0797 14.5493 10.1285 15.5001 10.1285 16.673C10.1285 17.8459 11.0797 18.7968 12.253 18.7968H16.3701C17.5434 18.7968 18.4946 17.8459 18.4946 16.673C18.4946 15.5001 17.5434 14.5493 16.3701 14.5493Z" stroke="#002762" stroke-width="3"/>
+</g>
+<g filter="url(#filter3_i_159064_2338)">
+<path d="M16.3701 29.8267H12.253C11.0797 29.8267 10.1285 30.7775 10.1285 31.9504C10.1285 33.1233 11.0797 34.0741 12.253 34.0741H16.3701C17.5434 34.0741 18.4946 33.1233 18.4946 31.9504C18.4946 30.7775 17.5434 29.8267 16.3701 29.8267Z" stroke="#002762" stroke-width="3"/>
+</g>
+<g filter="url(#filter4_ii_159064_2338)">
+<path d="M40.4558 12.6007C40.4558 11.8544 39.8507 11.2495 39.1042 11.2495C38.3577 11.2495 37.7526 11.8544 37.7526 12.6007V36.8149C37.7526 37.5611 38.3577 38.166 39.1042 38.166C39.8507 38.166 40.4558 37.5611 40.4558 36.8149V12.6007Z" fill="#FEBF3B"/>
+</g>
+<defs>
+<filter id="filter0_i_159064_2338" x="2.88635" y="18.8128" width="31.1877" height="31.1779" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="4" dy="4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_159064_2338"/>
+</filter>
+<filter id="filter1_i_159064_2338" x="13.067" y="3.00928" width="35.0466" height="41.8416" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="1" dy="-1"/>
+<feGaussianBlur stdDeviation="0.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_159064_2338"/>
+</filter>
+<filter id="filter2_i_159064_2338" x="4.62854" y="9.04932" width="15.3661" height="11.2474" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="-4" dy="-4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_159064_2338"/>
+</filter>
+<filter id="filter3_i_159064_2338" x="4.62854" y="24.3267" width="15.3661" height="11.2474" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="-4" dy="-4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_159064_2338"/>
+</filter>
+<filter id="filter4_ii_159064_2338" x="36.7526" y="10.2495" width="4.70325" height="28.9165" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="1" dy="-1"/>
+<feGaussianBlur stdDeviation="0.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_159064_2338"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="-1" dy="1"/>
+<feGaussianBlur stdDeviation="0.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_159064_2338" result="effect2_innerShadow_159064_2338"/>
+</filter>
+</defs>
+</svg>

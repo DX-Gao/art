@@ -1,0 +1,189 @@
+// 几种状态标签样式
+.common-green-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #b7eb8f;
+  background: #f6ffed;
+  color: #52c41a;
+  font-size: 14px;
+}
+
+.common-orange-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #ffd591;
+  background: #fff7e6;
+  color: #fa8c16;
+  font-size: 14px;
+}
+
+.common-blue-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #91d5ff;
+  background: #e6f7ff;
+  color: #1398ea;
+  font-size: 14px;
+}
+
+.common-red-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #ffa39e;
+  background: #fff1f0;
+  color: #f5222d;
+  font-size: 14px;
+}
+
+.common-yellow-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #fbbd3b;
+  background: #fbff8e44;
+  color: #fbbd3b;
+  font-size: 14px;
+}
+
+.common-purple-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #a41aca;
+  background: #d65ff736;
+  color: #a41aca;
+  font-size: 14px;
+}
+
+.common-cyan-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #d81aa5;
+  background: #fc56d03c;
+  color: #d81aa5;
+  font-size: 14px;
+}
+
+.common-gray-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #ccd4db;
+  background: #ccd4db0a;
+  color: #94a0b8;
+  font-size: 14px;
+}
+.common-yg-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #1ad0c9;
+  background: #cbfaf9;
+  color: #06b3ad;
+  font-size: 14px;
+}
+.common-dblue-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #469cd5;
+  background: #bce4ff;
+  color: #3294d6;
+  font-size: 14px;
+}
+
+.common-search {
+  margin-left: 10px;
+  //   width: 235px;
+  display: flex;
+  align-items: center;
+
+  .el-input {
+    width: 235px;
+    margin-right: 8px;
+    .el-input__wrapper {
+      background-color: #ccd4db !important;
+      border: none;
+      border-radius: 8px;
+      box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+        2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset;
+      padding: 0 12px;
+      height: 36px;
+      .el-input__inner {
+        color: #333333;
+        height: 36px;
+        font-size: 14px;
+
+        &::placeholder {
+          color: rgba(0, 0, 0, 0.4);
+        }
+      }
+    }
+
+    .search-icon {
+      color: rgba(0, 0, 0, 0.5);
+    }
+  }
+  .search-btn {
+    background-color: #3f444d;
+    border-color: transparent;
+    color: #ffffff;
+    margin-right: 8px;
+    border-radius: 8px;
+    box-shadow: -2px 2px 2px 0px rgba(255, 255, 255, 0.25) inset,
+      -2px -2px 8.2px 0px rgba(59, 68, 81, 0.75), 2px 2px 4px 0px rgba(0, 0, 0, 0.75);
+    padding: 9px 20px;
+    height: 36px;
+    font-size: 14px;
+
+    &:hover:not(.is-disabled) {
+      background-color: #4a4f58;
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    &:active:not(.is-disabled) {
+      background-color: #333a44;
+      box-shadow: -2px 2px 2px 0px rgba(255, 255, 255, 0.15) inset,
+        -1px -1px 4px 0px rgba(59, 68, 81, 0.5), 1px 1px 2px 0px rgba(0, 0, 0, 0.5);
+    }
+
+    &.is-disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// 灰底白色阴影
+@mixin common-box-shadow {
+  box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+    4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset, -4px -4px 10px 0px rgba(59, 68, 81, 0.5),
+    6px 6px 10px 0px rgba(0, 0, 0, 0.5);
+}
+
+:deep(.common-input-number) {
+  width: 100% !important;
+
+  .el-input-number__decrease,
+  .el-input-number__increase {
+    background-color: #fcfefd !important;
+    border-color: transparent !important;
+    color: #272f38 !important;
+    border-radius: 8px !important;
+    box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.8) inset,
+      -2px -2px 10px 0px rgba(225, 246, 255, 0.3) inset !important;
+  }
+}
+
+// 滚动条
+.common-scroll {
+  overflow: auto;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #c1c1c1;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+}

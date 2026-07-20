@@ -1,0 +1,264 @@
+/* 表单控件全局样式 */
+
+/* 隐藏tab下的黄色选中线条 */
+.right-content .el-tabs__active-bar {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  width: 0 !important;
+  transform: scale(0) !important;
+}
+
+/* 增强选中tab的视觉效果 */
+.right-content .el-tabs__item.is-active {
+  color: #FFFFFF !important;
+  font-weight: bold !important;
+}
+
+.right-content .el-tabs__item {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* 移除tab项底部边框 */
+.right-content .el-tabs__nav-wrap::after {
+  display: none !important;
+}
+
+/* 全局复选框样式覆盖 */
+.el-checkbox .el-checkbox__input .el-checkbox__inner {
+  border-radius: 4px !important;
+  background: #FCFEFD !important;
+  box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.80) inset, -2px -2px 10px 0px rgba(225, 246, 255, 0.30) inset !important;
+  border-color: transparent !important;
+  border-width: 0 !important;
+}
+
+.el-checkbox .el-checkbox__input.is-checked .el-checkbox__inner {
+  background: #00558D !important;
+  box-shadow: 2px 2px 10px 0px rgba(0, 18, 45, 0.80) inset, -2px -2px 10px 0px rgba(225, 246, 255, 0.30) inset !important;
+  border-color: transparent !important;
+}
+
+.el-checkbox .el-checkbox__input.is-checked + .el-checkbox__label {
+  color: #FCFEFD !important;
+}
+
+/* 输入控件全局样式 */
+.input-wrapper {
+  background: #272F38 !important;
+  box-shadow: 4px 0px 10px 0px rgba(0, 8, 19, 0.35) inset,
+              -4px 0px 10px 0px rgba(0, 8, 19, 0.35) inset,
+              2px 2px 10px 0px rgba(0, 18, 45, 0.35) inset,
+              -2px -2px 10px 0px rgba(0, 18, 45, 0.35) inset !important;
+  border-radius: 8px !important;
+  padding: 4px !important;
+  display: flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+}
+
+/* 确保input-wrapper内的所有子元素都占满宽度 */
+.input-wrapper > *,
+.input-wrapper > .el-input,
+.input-wrapper > .el-select,
+.input-wrapper > .el-date-editor,
+.input-wrapper > .el-time-picker,
+.input-wrapper > .el-input-number,
+.input-wrapper > .el-textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* 输入框和选择器内容区域样式 */
+.input-wrapper .el-input__wrapper,
+.input-wrapper .el-select .el-input__wrapper,
+.input-wrapper .el-textarea__wrapper,
+.input-wrapper .el-date-editor .el-input__wrapper,
+.input-wrapper .el-time-picker .el-input__wrapper {
+  background-color: #FCFEFD !important;
+  border-radius: 8px !important;
+  box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+              4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+  border: none !important;
+  padding: 0 10px !important;
+}
+
+/* 确保输入文字颜色正确 */
+.input-wrapper .el-input__inner,
+.input-wrapper .el-textarea__inner {
+  color: #333333 !important;
+}
+
+/* 确保占位符颜色正确 */
+.input-wrapper .el-input__inner::placeholder,
+.input-wrapper .el-textarea__inner::placeholder {
+  color: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* 下拉框占位符颜色 */
+
+.el-select__placeholder {
+  color: rgba(0, 0, 0, 0.6) !important; /* 更深的颜色 */
+}
+
+.is-transparent{
+  color: rgba(0, 0, 0, 0.3) !important;
+}
+/* input-wrapper内的下拉框占位符 */
+.input-wrapper .el-select__placeholder,
+.input-wrapper .el-select .el-select__placeholder {
+  color: rgba(0, 0, 0, 0.6) !important; /* 更深的颜色 */
+}
+
+/* 数字输入框加减按钮样式 */
+.el-input-number .el-input-number__decrease,
+.el-input-number .el-input-number__increase,
+.input-wrapper .el-input-number .el-input-number__decrease,
+.input-wrapper .el-input-number .el-input-number__increase {
+  background-color: #FCFEFD !important;
+  color: #333333 !important;
+  border-color: transparent !important;
+  box-shadow: -2px -2px 5px rgba(255, 255, 255, 0.2) inset,
+              2px 2px 5px rgba(0, 0, 0, 0.1) inset !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 悬停效果 */
+.el-input-number .el-input-number__decrease:hover,
+.el-input-number .el-input-number__increase:hover,
+.input-wrapper .el-input-number .el-input-number__decrease:hover,
+.input-wrapper .el-input-number .el-input-number__increase:hover {
+  color: #469CD5 !important;
+  background-color: #f5f5f5 !important;
+}
+
+/* 处理四个边角的边框圆角 */
+.el-input-number .el-input-number__decrease,
+.input-wrapper .el-input-number .el-input-number__decrease {
+  border-radius: 0 0 0 8px !important;
+}
+
+.el-input-number .el-input-number__increase,
+.input-wrapper .el-input-number .el-input-number__increase {
+  border-radius: 0 8px 0 0 !important;
+}
+
+/* 下拉框组件样式 */
+.el-select,
+.el-select.el-select--default {
+  width: 100% !important;
+  height: 40px !important;
+}
+
+/* el-select__wrapper通用样式 - 适用于所有环境 */
+.el-select__wrapper,
+.el-select.el-select--default .el-select__wrapper {
+  background-color: #FCFEFD !important;
+  box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+             2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset !important;
+  /*box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75), 4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;*/
+  border-radius: 8px !important;
+  width: 100% !important;
+}
+
+/* 确保下拉框在input-wrapper中有正确的样式 */
+.input-wrapper .el-select,
+.input-wrapper .el-select.el-select--default {
+  background-color: transparent !important;
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100% !important;
+}
+
+/* input-wrapper中的el-select__wrapper特定样式 */
+.input-wrapper .el-select__wrapper,
+.input-wrapper .el-select.el-select--default .el-select__wrapper  {
+  background-color: #FCFEFD !important;
+  box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+             2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset !important;
+  border-radius: 8px !important;
+  width: 100% !important;
+}
+
+/* 下拉框内部输入框样式增强 */
+.input-wrapper .el-select .el-input__wrapper,
+.input-wrapper .el-select.el-select--default .el-input__wrapper {
+  background-color: #FCFEFD !important;
+  border-radius: 8px !important;
+  box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+              4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+  border: none !important;
+  padding: 0 10px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+}
+
+/* 下拉菜单全局样式 */
+.el-select-dropdown {
+  background-color: #FCFEFD !important;
+  border-radius: 8px !important;
+  box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75), 4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+}
+
+.el-select-dropdown .el-select-dropdown__item {
+  color: #333 !important;
+}
+
+.el-select-dropdown .el-select-dropdown__item.hover,
+.el-select-dropdown .el-select-dropdown__item:hover {
+  background-color: rgba(0, 85, 141, 0.1) !important;
+}
+
+/* Focused state for dropdown items */
+/* [REMOVED .el-select-dropdown__item:focus rules as they are being replaced by dark theme specific rules] */
+
+/* Focus-visible state for dropdown items (primarily for keyboard navigation) */
+/* [REMOVED .el-select-dropdown__item:focus-visible rules as they are being replaced by dark theme specific rules] */
+
+.el-select-dropdown .el-select-dropdown__item.selected {
+  color: #00558D !important;
+  font-weight: bold !important;
+  background-color: rgba(0, 85, 141, 0.1) !important;
+}
+
+/* Dark theme overrides for el-select-dropdown items */
+/* Default item text color and background in dark mode */
+html.dark .el-select-dropdown__item {
+  color: #333 !important; /* Light gray text for dark theme readability */
+  background-color: transparent !important; /* Ensure no unexpected lingering background */
+}
+
+/* Hover, JS-added .hover, focus, and focus-visible states in dark mode (for non-selected items) */
+html.dark .el-select-dropdown__item.hover:not(.selected),
+html.dark .el-select-dropdown__item:hover:not(.selected),
+html.dark .el-select-dropdown__item:focus:not(.selected),
+html.dark .el-select-dropdown__item:focus-visible:not(.selected) {
+  background-color: rgba(0, 153, 255, 0.1) !important; /* User's preferred highlight background */
+  color: #333 !important; /* Consistent light text for these states */
+}
+
+/* Selected item state in dark mode */
+html.dark .el-select-dropdown__item.selected {
+  background-color: rgba(0, 153, 255, 0.2) !important; /* Slightly more opaque/distinct for selected */
+  color: #C0E7FF !important; /* Brighter, distinct text for selected items */
+  font-weight: bold !important;
+}
+
+/* Ensure selected item maintains its distinct style even when also hovered/focused in dark mode */
+/* This rule is more specific for selected items that are also in a hover/focus state */
+html.dark .el-select-dropdown__item.selected:hover,
+html.dark .el-select-dropdown__item.selected:focus,
+html.dark .el-select-dropdown__item.selected:focus-visible {
+  background-color: rgba(0, 153, 255, 0.25) !important; /* e.g., slightly more pronounced selected highlight */
+  color: #C0E7FF !important; /* Consistent text color for selected items */
+}
+
+/* 全局数字输入框变量覆盖 */
+:root {
+  --el-input-number-controls-bg-color: #FCFEFD !important;
+  --el-bg-color: transparent !important;
+  --el-button-hover-bg-color: #f5f5f5 !important;
+}

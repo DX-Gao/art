@@ -1,0 +1,976 @@
+/* 此文件为公共组件样式 */
+
+// 表格组件样式
+.custom-table-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: visible; // 修改：从 hidden 改为 visible
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #c1c1c1;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  .custom-table {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    color: #333;
+    position: relative;
+
+    // 表头样式
+    .table-header {
+      position: sticky;
+      top: 0;
+      background-color: #212831; // 新增，与header-row背景色一致
+      margin-bottom: 2px;
+      flex: none;
+      width: 100%;
+      overflow: visible;
+      z-index: 50;
+
+      .table-row {
+        display: flex;
+        width: 100%;
+        background-color: #3f444d;
+        box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+          4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset,
+          -4px -4px 10px 0px rgba(59, 68, 81, 0.5), 6px 6px 10px 0px rgba(0, 0, 0, 0.5);
+        border-top-left-radius: 18px;
+        border-top-right-radius: 18px;
+        height: 50px;
+        color: #f4f4f4;
+
+        // 表头不应有悬停效果
+        &:hover {
+          background-color: #3f444d; // 保持原背景色不变
+        }
+      }
+
+      .header-cell {
+        font-weight: 600;
+        position: relative;
+        cursor: move;
+        user-select: none;
+        padding: 12px 0;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        // 第一个表头单元格圆角
+        &.first-column {
+          border-top-left-radius: 16px;
+        }
+
+        // 最后一个表头单元格圆角
+        &.last-column {
+          border-top-right-radius: 16px;
+        }
+
+        // 填充单元格
+        &.filler-cell {
+          flex: 1;
+          min-width: 20px;
+          cursor: default;
+
+          &:last-child {
+            border-top-right-radius: 16px;
+          }
+        }
+
+        // 拖拽时的样式
+        &.dragging {
+          opacity: 0.7;
+          background-color: #505a66;
+          z-index: 10;
+          box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
+        }
+
+        // 拖拽目标样式
+        &.drag-over {
+          position: relative;
+
+          &::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 10%;
+            height: 80%;
+            width: 2px;
+            background-color: #f59a23;
+          }
+        }
+
+        // 表头单元格内容
+        .header-cell-content {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          position: relative;
+
+          // 排序图标
+          .sort-icon {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            width: 14px;
+            height: 20px;
+            margin-left: 5px;
+
+            .sort-arrows {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+
+              .arrow {
+                width: 0;
+                height: 0;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                opacity: 0.6;
+                transition: opacity 0.2s;
+
+                &.up {
+                  border-bottom: 5px solid #f4f4f4;
+                  margin-bottom: 2px;
+
+                  &.active {
+                    opacity: 1;
+                    border-bottom-color: #f59a23;
+                  }
+                }
+
+                &.down {
+                  border-top: 5px solid #f4f4f4;
+
+                  &.active {
+                    opacity: 1;
+                    border-top-color: #f59a23;
+                  }
+                }
+              }
+            }
+
+            &:hover .arrow {
+              opacity: 0.9;
+            }
+          }
+
+          // 如果没有排序图标，添加一个占位符，保持两侧对称
+          .icon-placeholder {
+            width: 14px;
+            height: 20px;
+            visibility: hidden;
+          }
+
+          // 列标签样式
+          .column-label {
+            text-align: center;
+            font-weight: 600;
+            flex: 1;
+          }
+
+          // 检索图标（改为搜索图标）
+          .filter-icon {
+            position: relative;
+            cursor: pointer;
+            font-size: 16px;
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+
+            .icon-filter {
+              display: block;
+              width: 100%;
+              height: 100%;
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23F4F4F4' d='M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E");
+              background-repeat: no-repeat;
+              background-position: center;
+              background-size: contain;
+              opacity: 0.6;
+              transition: opacity 0.2s;
+            }
+
+            &:hover .icon-filter {
+              opacity: 1;
+            }
+          }
+
+          // 检索下拉框
+          .filter-dropdown {
+            position: absolute;
+            top: 48px;
+            right: 0;
+            z-index: 2000;
+            background-color: rgba(252, 254, 253, 0.9);
+            border-radius: 4px;
+            box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.15);
+            padding: 8px;
+            margin-top: 4px;
+
+            input {
+              width: 100%;
+              height: 32px;
+              border: 1px solid #d9d9d9;
+              border-radius: 4px;
+              padding: 4px 8px;
+              font-size: 14px;
+              color: #272f38;
+              background-color: #fcfefd;
+              box-shadow: 0px -1px 2px 0px rgba(0, 0, 0, 0.15) inset,
+                0px 2px 2px 0px rgba(255, 255, 255, 0.35) inset;
+
+              &:focus {
+                outline: none;
+                border-color: #00558d;
+                box-shadow: 0 0 0 2px rgba(0, 85, 141, 0.2);
+              }
+
+              &::placeholder {
+                color: #999;
+              }
+            }
+          }
+        }
+
+        // 列间分割线
+        .header-cell-divider {
+          position: absolute;
+          right: 0;
+          top: 39%;
+          height: 25%;
+          width: 1px;
+          background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        // 选择列单元格
+        &.selection-cell {
+          flex: none;
+          width: 55px;
+          justify-content: center;
+
+          input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            background-color: #fcfefd;
+            border: 1px solid #d9d9d9;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0px -1px 2px 0px rgba(0, 0, 0, 0.15) inset,
+              0px 2px 2px 0px rgba(255, 255, 255, 0.35) inset;
+
+            &:checked {
+              background-color: #00558d;
+              border-color: transparent;
+              box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.5) inset;
+
+              &::after {
+                content: "";
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 4px;
+                height: 8px;
+                border: solid white;
+                border-width: 0 2px 2px 0;
+                transform: translate(-50%, -60%) rotate(45deg);
+              }
+            }
+
+            &:indeterminate {
+              background-color: #00558d;
+              border-color: transparent;
+              box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.5) inset;
+
+              &::after {
+                content: "";
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 8px;
+                height: 2px;
+                background-color: white;
+              }
+            }
+          }
+        }
+
+        // 列宽调整手柄
+        .column-resize-handle {
+          position: absolute;
+          right: 0;
+          top: 0;
+          bottom: 0;
+          width: 8px;
+          cursor: col-resize;
+          z-index: 10;
+
+          &:hover,
+          &:active {
+            background-color: rgba(245, 154, 35, 0.4); // 橙色半透明
+          }
+
+          &::before {
+            content: "";
+            position: absolute;
+            top: 30%;
+            bottom: 30%;
+            left: 3px;
+            width: 2px;
+            background-color: rgba(255, 255, 255, 0.4);
+          }
+        }
+      }
+    }
+
+    // 表格主体
+    .table-body {
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+
+      // 自定义滚动条
+      &::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background-color: #c1c1c1;
+        border-radius: 3px;
+
+        &:hover {
+          background-color: #a1a1a1;
+        }
+      }
+
+      &::-webkit-scrollbar-track {
+        background-color: #f5f5f5;
+      }
+
+      // 无数据提示
+      .no-data {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100px;
+        color: #999;
+      }
+
+      // 行容器
+      .table-rows-container {
+        position: relative;
+      }
+
+      // 确保悬停效果只应用于表格主体中的行
+      .table-row {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        border-radius: 8px;
+        background-color: #fcfefd;
+        margin-bottom: 2px;
+        box-shadow: 0px -2px 11px 0px rgba(0, 0, 0, 0.5) inset,
+          0px 3px 30px 0px rgba(255, 255, 255, 0.5) inset,
+          0px 3px 6px -1px rgba(0, 0, 0, 0.2);
+        color: #272f38;
+        overflow: hidden;
+        transition: background-color 0.2s ease;
+
+        // 添加鼠标悬停效果
+        &:hover {
+          background-color: #92c6ea;
+        }
+
+        // 偶数行条纹
+        &.row-stripe {
+          background-color: #fcfefd;
+
+          &:hover {
+            background-color: #92c6ea;
+          }
+        }
+
+        // 当前选中行
+        &.current-row {
+          background-color: #469cd5 !important;
+          color: #272f38;
+
+          &:hover {
+            background-color: #469cd5;
+          }
+
+          td {
+            background-color: transparent;
+          }
+        }
+
+        // 选中行样式
+        &.row-selected {
+          background-color: #2e83be;
+          color: #ffffff;
+          font-weight: 500;
+          box-shadow: 0px -2px 11px 0px rgba(0, 0, 0, 0.65) inset,
+            0px 3px 30px 0px rgba(46, 131, 190, 0.5) inset,
+            0px 3px 6px -1px rgba(0, 0, 0, 0.3);
+
+          &:hover {
+            background-color: #2e83be;
+          }
+        }
+
+        // 嵌套行样式
+        &.nested-row {
+          padding-left: 0; // 基础缩进，具体会根据级别动态添加
+        }
+
+        &.disabled {
+          filter: grayscale(70%);
+          opacity: 0.8;
+          background-color: #f0f0f0;
+          cursor: not-allowed;
+        }
+
+        // 底线（底部汇总）行
+        &.bottom-line-row {
+          font-weight: 600;
+          background-color: #e8eef4;
+
+          &:hover {
+            background-color: #e8eef4;
+          }
+        }
+        &.syncTimeY {
+          background-color: rgb(246, 246, 205);
+        }
+        &.syncTimeP {
+          background-color: rgb(245, 206, 245);
+        }
+        &.syncTimeG {
+          background-color: rgb(138, 135, 138);
+        }
+        &.requirementSourceB {
+          background-color: rgba(214, 175, 150, 0.8);
+        }
+      }
+    }
+
+    // 树形表格相关样式
+    .tree-expand-cell {
+      width: 40px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      .tree-expand-icon {
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+
+        &:hover {
+          background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        .expand-icon {
+          position: relative;
+          width: 14px;
+          height: 14px;
+
+          &::before,
+          &::after {
+            content: "";
+            position: absolute;
+            background-color: #00558d;
+            transition: transform 0.3s;
+          }
+
+          &::before {
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            margin-top: -1px;
+          }
+
+          &::after {
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            margin-left: -1px;
+          }
+        }
+
+        &.expanded .expand-icon::after {
+          transform: rotate(90deg);
+        }
+      }
+
+      .tree-expand-placeholder {
+        width: 26px;
+        height: 26px;
+      }
+    }
+
+    // 加载遮罩
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(245, 247, 249, 0.7);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+
+      .loading-spinner {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 2px solid rgba(0, 0, 0, 0.1);
+        border-top-color: #1890ff;
+        animation: spin 1s infinite linear;
+      }
+
+      .loading-text {
+        margin-top: 10px;
+        color: #1890ff;
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    // 通用表格单元格
+    .table-cell {
+      display: flex;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      // 第一个表格单元格左侧圆角
+      &:first-child {
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+        padding-left: 12px;
+      }
+
+      // 最后一个表格单元格右侧圆角
+      &:last-child {
+        border-top-right-radius: 8px;
+        border-bottom-right-radius: 8px;
+        padding-right: 12px;
+      }
+
+      // 填充单元格
+      &.filler-cell {
+        flex: 1;
+        min-width: 20px;
+        border-bottom: none;
+      }
+
+      // 内容显示模式 - 自适应换行
+      &.content-mode-wrap {
+        height: auto;
+        min-height: 48px;
+        white-space: normal;
+        word-break: break-word;
+        align-items: flex-start;
+        padding-top: 12px;
+        padding-bottom: 12px;
+
+        span {
+          display: block;
+          width: 100%;
+        }
+      }
+
+      // 内容显示模式 - 省略号截断
+      &.content-mode-ellipsis {
+        white-space: nowrap;
+
+        span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          width: 100%;
+          display: block;
+        }
+      }
+
+      // 内容显示模式 - 自动缩小
+      &.content-mode-shrink {
+        overflow: visible;
+
+        span {
+          font-size: 0.85em;
+          transition: font-size 0.2s;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          overflow: hidden;
+          max-width: 100%;
+          display: block;
+        }
+
+        &:hover span {
+          font-size: 1em;
+          position: relative;
+          z-index: 10;
+          background-color: #fcfefd;
+          border-radius: 4px;
+          border: 1px solid #e0e0e0;
+          box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.15);
+          padding: 4px 8px;
+          overflow: visible;
+          max-width: none;
+        }
+      }
+
+      // 可编辑单元格样式
+      &.editable-cell {
+        cursor: pointer;
+        position: relative;
+        transition: background-color 0.2s;
+
+        &:hover {
+          background-color: rgba(146, 198, 234, 0.2);
+        }
+
+        &:hover::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          border: 1px dashed rgba(0, 85, 141, 0.3);
+          border-radius: 4px;
+          pointer-events: none;
+        }
+
+        // 编辑状态样式
+        &.editing {
+          background-color: #f5f9fc;
+          box-shadow: inset 0 0 0 2px #007bff;
+          z-index: 5;
+          padding: 4px;
+
+          &::after {
+            display: none;
+          }
+        }
+      }
+
+      // 编辑容器
+      .edit-container {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 6px;
+        height: 100%;
+        position: relative;
+
+        // 下拉历史图标
+        .history-dropdown-icon {
+          cursor: pointer;
+          width: 14px;
+          height: 14px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0.6;
+          transition: opacity 0.2s;
+
+          &:hover {
+            opacity: 1;
+          }
+
+          .dropdown-icon {
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #00558d;
+          }
+        }
+      }
+
+      // 单元格编辑输入框
+      .cell-edit-input {
+        width: 100%;
+        height: 28px;
+        border: none;
+        background-color: #fcfefd;
+        color: #272f38;
+        padding: 0 6px;
+        border-radius: 4px;
+        box-shadow: 0px -1px 2px 0px rgba(0, 0, 0, 0.15) inset,
+          0px 2px 2px 0px rgba(255, 255, 255, 0.35) inset;
+        font-size: 14px;
+
+        &:focus {
+          outline: none;
+          border-color: #00558d;
+          box-shadow: 0 0 0 2px rgba(0, 85, 141, 0.2);
+        }
+      }
+
+      // 编辑按钮区域
+      .edit-actions {
+        display: flex;
+        flex-shrink: 0;
+        gap: 2px;
+
+        button {
+          width: 26px;
+          height: 26px;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          border-radius: 4px;
+          transition: background-color 0.2s, transform 0.1s;
+
+          &:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+            transform: scale(1.05);
+          }
+
+          &:active {
+            transform: scale(0.95);
+          }
+
+          &.save-button {
+            color: #00558d;
+            background-color: rgba(0, 85, 141, 0.1);
+
+            &:hover {
+              background-color: rgba(0, 85, 141, 0.2);
+            }
+
+            .save-icon {
+              display: block;
+              width: 16px;
+              height: 16px;
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2300558D' d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E");
+              background-size: contain;
+              background-repeat: no-repeat;
+            }
+          }
+
+          &.cancel-button {
+            color: #777;
+
+            &:hover {
+              background-color: rgba(119, 119, 119, 0.1);
+            }
+
+            .cancel-icon {
+              display: block;
+              width: 16px;
+              height: 16px;
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23777777' d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'/%3E%3C/svg%3E");
+              background-size: contain;
+              background-repeat: no-repeat;
+            }
+          }
+        }
+      }
+
+      // 选择列单元格
+      &.selection-cell {
+        flex: none;
+        width: 55px;
+        justify-content: center;
+
+        input[type="checkbox"] {
+          appearance: none;
+          -webkit-appearance: none;
+          width: 18px;
+          height: 18px;
+          border-radius: 4px;
+          background-color: #fcfefd;
+          border: 1px solid #d9d9d9;
+          position: relative;
+          cursor: pointer;
+          box-shadow: 0px -1px 2px 0px rgba(0, 0, 0, 0.15) inset,
+            0px 2px 2px 0px rgba(255, 255, 255, 0.35) inset;
+
+          &:checked {
+            background-color: #00558d;
+            border-color: transparent;
+            box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.5) inset;
+
+            &::after {
+              content: "";
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              width: 4px;
+              height: 8px;
+              border: solid white;
+              border-width: 0 2px 2px 0;
+              transform: translate(-50%, -60%) rotate(45deg);
+            }
+          }
+
+          &:indeterminate {
+            background-color: #00558d;
+            border-color: transparent;
+            box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.5) inset;
+
+            &::after {
+              content: "";
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              width: 8px;
+              height: 2px;
+              background-color: white;
+            }
+          }
+        }
+      }
+
+      // 对齐样式
+      &.align-left {
+        justify-content: flex-start;
+        padding-left: 8px;
+      }
+
+      &.align-center {
+        justify-content: center;
+        text-align: center;
+
+        span {
+          width: 100%;
+          text-align: center;
+        }
+      }
+
+      &.align-right {
+        justify-content: flex-end;
+        padding-right: 8px;
+      }
+    }
+
+    // 操作按钮样式
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+
+      .action-button {
+        background: none;
+        border: none;
+        color: #00558d;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 4px 8px;
+        margin: 0 5px;
+
+        &:hover {
+          color: #40a9ff;
+        }
+      }
+    }
+
+    // 固定列样式
+    .table-header .header-row .table-cell,
+    .table-body .table-row .table-cell {
+      &.fixed-right {
+        position: sticky !important;
+        right: 0;
+        z-index: 3;
+        box-shadow: -4px 0 10px rgba(0, 0, 0, 0.1);
+        // background-color: inherit;
+        // box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset, 4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset, -4px -4px 10px 0px rgba(59, 68, 81, 0.5), 6px 6px 10px 0px rgba(0, 0, 0, 0.5);
+
+        &::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 1px;
+          background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .action-button {
+          color: #00558d;
+        }
+      }
+    }
+
+    // 总条数显示样式
+    .total-count-container {
+      position: fixed;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-17%);
+      width: var(--table-width, auto);
+      max-width: 100vw;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      // box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+      z-index: 999999;
+
+      .total-count {
+        border-radius: 0px 0px 8px 8px;
+        background: #fcfefd;
+        line-height: 19px;
+        font-size: 12px;
+        color: #272f38;
+        box-shadow: 0px -2px 11px 0px rgba(0, 0, 0, 0.5) inset,
+          0px 3px 30px 0px rgba(255, 255, 255, 0.5) inset,
+          0px 3px 6px -1px rgba(0, 0, 0, 0.2);
+        min-width: 66px;
+        height: 17px;
+        text-align: center;
+      }
+    }
+  }
+}

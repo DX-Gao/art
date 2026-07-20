@@ -1,0 +1,83 @@
+.hcInfoCardContainer {
+  width: 100%;
+  height: 300px;
+  font-family: "宋体", SimSun, sans-serif;
+  font-weight: bold;
+}
+.hcInfoCardHeader {
+  width: 100%;
+  height: 45px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+  color: #34353a;
+}
+.hcInfoCardCode {
+  width: 100px;
+  height: 100px;
+}
+
+.hcInfoCardTitle {
+  font-size: 16px;
+  font-weight: 800;
+  width: 100%;
+}
+.hcInfoCardContent {
+  text-align: center;
+  min-width: 500px;
+  width: auto;
+  height: auto;
+}
+.hcInfoCardForm {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0 10px;
+  color: #34353a;
+  .el-form-item {
+    margin-bottom: 0;
+    height: 25px !important;
+  }
+}
+:deep(.hcInfoCardForm .el-form-item) {
+  margin-bottom: 0;
+  height: 25px !important;
+  line-height: 25px !important;
+}
+:deep(.hcInfoCardForm .el-form-item__label) {
+  color: #34353a !important;
+  font-weight: 700 !important;
+}
+:deep(.hcInfoCardForm .el-input__inner) {
+  background: #fff !important;
+  border: none;
+  color: #606266 !important;
+  font-size: 12px;
+  border-bottom: 1px solid #000 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  -webkit-appearance: none;
+  height: 25px !important;
+  line-height: 25px !important;
+}
+:deep(.hcInfoCardForm .el-form-item__label) {
+  display: inline;
+  text-align-last: justify;
+  font-size: 12px;
+  height: 25px;
+  line-height: 25px;
+}
+:deep(.hcInfoCardForm .el-form-item__content) {
+  height: 25px;
+  line-height: 25px;
+  color: #34353a;
+  :deep(.el-input--medium) {
+    height: 25px;
+    line-height: 25px;
+    :deep(el-input__inner) {
+      height: 25px !important;
+      line-height: 25px !important;
+      font-size: 12px !important;
+    }
+  }
+}
