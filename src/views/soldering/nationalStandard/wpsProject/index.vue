@@ -458,7 +458,7 @@ const handleRowClick = async (row, rowIndex) => {
 
     return false
   }
-  WPS_G02_get({ wpsId: row.wpsId }).then(response => {
+  WPS_G02_get({ wpsId: row.wpsId,type: row.wpsType }).then(response => {
     const data = { ...response.data }
     wpsInfo.value = data
     // 在弹窗前，向模板传输数据

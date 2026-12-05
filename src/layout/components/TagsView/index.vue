@@ -130,8 +130,12 @@ function formatTagTitle(tag) {
   // 获取 orderNumber，如果存在的话
   const orderNumber = tag.query?.orderNumber || "";
 
+  // console.log(tag,router,'tag,tag,tag,tag,tag,tag,tag')
+
+  const hasBusec = tag.path.includes('/busec')
+
   // 拼接标题
-  if (orderNumber) {
+  if (orderNumber && hasBusec) {
     return orderNumber + "_" + title;
   } else {
     return title;

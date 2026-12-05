@@ -991,7 +991,7 @@ async function loadASMEClassification() {
   testPositionList.value = res.data.fieldData?.["试件位置"] ?? []
   fillerMetalCategoryList.value = res.data.fieldData?.["填充金属类别"] ?? []
   fillerMetalCategoryCodeList.value = res.data.fieldData?.["填充金属类别代号"] ?? []
-  singleMultiList.value = res.data.fieldData?.["单道多"] ?? ["单道", "多道"]
+  singleMultiList.value = res.data.fieldData?.["单道多"] ?? ["SP", "MP"]
   overlayTypeList.value = res.data.fieldData?.["堆焊类型"] ?? []
   presetMetalList.value = res.data.fieldData?.["预置金属"] ?? []
 }

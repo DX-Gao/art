@@ -72,6 +72,10 @@
           >
             <img src="@/assets/header_icons/refresh.svg" alt="Add" title="刷新" />
           </div>
+          <!-- 拷贝 -->
+          <div class="icon-item" @click="handleIconClick('copy')">
+            <img src="@/assets/left_icons/copy.svg" alt="copy" title="拷贝" />
+          </div>
         </div>
       </div>
     </div>
@@ -95,24 +99,39 @@
             {{ formData.FCOVER_E_NAME }}
           </div>
           <div class="formData">
-            <div class="formList" @contextmenu="handleRightClick($event, $el,formData.LH+'-CP_NO')">
+            <div
+              class="formList"
+              @contextmenu="handleRightClick($event, $el, formData.LH + '-CP_NO')"
+            >
               <div class="formList_name">产品编号　Product No.</div>
               <div class="form_list">{{ formData.CP_NO }}</div>
             </div>
-            <div class="formList" @contextmenu="handleRightClick($event, $el,formData.LH+'-CP_TU_NO')">
+            <div
+              class="formList"
+              @contextmenu="handleRightClick($event, $el, formData.LH + '-CP_TU_NO')"
+            >
               <div class="formList_name">产品图号　Drawing No</div>
               <div class="form_list">{{ formData.CP_TU_NO }}</div>
             </div>
-            <div class="formList"  @contextmenu="handleRightClick($event, $el,formData.LH+'-CP_NAME')">
+            <div
+              class="formList"
+              @contextmenu="handleRightClick($event, $el, formData.LH + '-CP_NAME')"
+            >
               <div class="formList_name">产品名称　Product Name</div>
               <div class="form_list">{{ formData.CP_NAME }}</div>
             </div>
 
-            <div class="formList" @contextmenu="handleRightClick($event, $el,formData.LH+'-VESSEL_TYPE')">
+            <div
+              class="formList"
+              @contextmenu="handleRightClick($event, $el, formData.LH + '-VESSEL_TYPE')"
+            >
               <div class="formList_name">容器类别　Vessel Class</div>
               <div class="form_list">{{ formData.VESSEL_TYPE }}</div>
             </div>
-            <div class="formList" @contextmenu="handleRightClick($event, $el,formData.LH+'-VESSEL_NUMBER')">
+            <div
+              class="formList"
+              @contextmenu="handleRightClick($event, $el, formData.LH + '-VESSEL_NUMBER')"
+            >
               <div class="formList_name">容器位号　Tag No.</div>
               <div class="form_list">{{ formData.VESSEL_NUMBER }}</div>
             </div>
@@ -124,7 +143,7 @@
                 <td><span>版次 Rev.</span></td>
                 <td><span>说明 Instructions</span></td>
                 <td><span>编制 Prepared</span></td>
-                <td><span>审核 Reviewd</span></td>
+                <td><span>审核 Reviewed</span></td>
                 <td><span>批准 Approved</span></td>
               </tr>
               <tr v-for="(item, index) in tableData" :key="index">
@@ -136,7 +155,7 @@
                   <span
                     @click.stop="tableEdit('CVERSION', item, index)"
                     style="width: 100%; min-height: 48px; line-height: 48px"
-                    >Rev {{ item.CVERSION }}</span
+                    >Rev. {{ item.CVERSION }}</span
                   >
                   <!-- </template> -->
                 </td>
@@ -282,6 +301,60 @@
       <el-button @click="handleExcel()" class="btn">导出(excel)</el-button>
       <el-button @click="handlePdf()" class="btn">导出(pdf)</el-button>
     </el-dialog>
+    <el-dialog
+      v-model="copyDialogVisible"
+      title="拷贝"
+      width="500px"
+      class="copy-dialog"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      @closed="resetCopyForm"
+      style="background-color: white; color: #333"
+    >
+      <template #header>
+        <span style="color: #333; font-size: 16px; font-weight: 500">拷贝</span>
+      </template>
+      <el-form :model="copyForm" label-width="90px" style="padding: 10px 0">
+        <el-form-item label="选择项目">
+          <el-select
+            v-model="copyForm.projectId"
+            filterable
+            clearable
+            placeholder="请选择项目"
+            @clear="handleCopyProjectClear"
+            @change="handleCopyProjectSelect"
+          >
+            <el-option
+              v-for="item in copyProjectOptions"
+              :key="item.projectId"
+              :label="`${item.projectNo} - ${item.projectName}`"
+              :value="item.projectId"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="选择令号">
+          <el-select
+            v-model="copyForm.orderId"
+            filterable
+            clearable
+            placeholder="请选择令号"
+            @clear="handleCopyOrderNumberClear"
+            @change="handleCopyOrderNumberSelect"
+          >
+            <el-option
+              v-for="item in copyOrderNumberOptions"
+              :key="item.orderId"
+              :label="item.lh"
+              :value="item.orderId"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="handleCopyCancel">取消</el-button>
+        <el-button type="primary" @click="handleCopyConfirm">确认</el-button>
+      </template>
+    </el-dialog>
     <node-review
       :visible.sync="reviewVisible"
       :form="reviewForm"
@@ -324,9 +397,17 @@
 <script>
 import debounce from "lodash-es/debounce"
 import { GYHJXM002_G01 } from "@/api/GYHJXM002/index.js"
-import { ref, reactive, computed, onMounted, onUnmounted, watch, getCurrentInstance } from "vue"
+import {
+  ref,
+  reactive,
+  computed,
+  onMounted,
+  onUnmounted,
+  watch,
+  getCurrentInstance,
+} from "vue"
 // 引入进度条组件
-import ProgressBar from "@/components/ProgressBar/index.vue";
+import ProgressBar from "@/components/ProgressBar/index.vue"
 let coverLastFetchKey = ""
 let coverInflightKey = ""
 let coverInflightPromise = null
@@ -334,7 +415,7 @@ let coverFetchToken = 0
 let coverResponseCache = null
 let activeCoverApply = null
 let pendingOrderNumber = ""
-const progressBarRef = ref(null);
+const progressBarRef = ref(null)
 async function requestCoverData(orderNumber, { force = false } = {}) {
   const fetchKey = orderNumber ? String(orderNumber) : ""
   if (!fetchKey) return null
@@ -356,7 +437,7 @@ async function requestCoverData(orderNumber, { force = false } = {}) {
   coverInflightPromise = request
 
   try {
-    progressBarRef.value?.start();
+    progressBarRef.value?.start()
     const res = await request
     if (requestToken !== coverFetchToken) return null
     if (res.code == 200) {
@@ -369,7 +450,7 @@ async function requestCoverData(orderNumber, { force = false } = {}) {
       coverInflightKey = ""
       coverInflightPromise = null
     }
-    progressBarRef.value?.complete();
+    progressBarRef.value?.complete()
   }
 }
 
@@ -389,7 +470,15 @@ function triggerRouteCoverLoad(orderNumber) {
 </script>
 <script setup>
 import debounce from "lodash-es/debounce"
-import { ref, reactive, computed, onMounted, onUnmounted, watch, getCurrentInstance } from "vue"
+import {
+  ref,
+  reactive,
+  computed,
+  onMounted,
+  onUnmounted,
+  watch,
+  getCurrentInstance,
+} from "vue"
 
 import { ElMessage, ElMessageBox } from "element-plus"
 import {
@@ -399,9 +488,12 @@ import {
   GYHJXM002_G05,
   GYHJXM002_G06,
   GYHJXM002_G07,
-  GYHJXM002_G08,
   GYHJXM002_G09,
+  GYHJXM002_G12,
+  GYHJXM002_G13,
+  GYHJXM002_G14,
 } from "@/api/GYHJXM002/index.js"
+import { GYHJXM003_G18_post } from "@/api/gyhjxm003s/index"
 import useUserStore from "@/store/modules/user"
 // vuex
 const userStore = useUserStore()
@@ -421,6 +513,19 @@ const formRef = ref(null)
 
 // 数据定义
 const dialogExportVisible = ref(false)
+// 拷贝弹窗的显示状态
+const copyDialogVisible = ref(false)
+// 拷贝目标的项目、令号及其对应主键
+const copyForm = reactive({
+  project: "",
+  projectId: "",
+  orderNumber: "",
+  orderId: "",
+})
+// 项目自动补全候选项
+const copyProjectOptions = ref([])
+// 令号自动补全候选项
+const copyOrderNumberOptions = ref([])
 const baseUrl = import.meta.env.VITE_APP_BASE_API
 const numbers = ref("HJHJJDT-2023001")
 const visible = ref(false)
@@ -559,6 +664,128 @@ const closeReviewDialog = () => {
   reviewInfo.value = ""
 }
 
+// 打开拷贝弹窗并加载项目候选项
+const openCopyDialog = async () => {
+  copyDialogVisible.value = true
+  await loadCopyProjectOptions()
+}
+
+// 加载拷贝目标的项目候选项
+const loadCopyProjectOptions = async () => {
+  if (copyProjectOptions.value.length) return
+
+  const res = await GYHJXM002_G13()
+  if (res.code == 200) {
+    copyProjectOptions.value = res.data || []
+  } else {
+    ElMessage.error(res.msg || "项目列表获取失败")
+  }
+}
+
+// 根据项目加载可拷贝的令号候选项
+const loadCopyOrderNumberOptions = async projectId => {
+  const res = await GYHJXM002_G14({
+    projectId,
+    excludeLH: route.query.orderNumber || "",
+  })
+  if (res.code == 200) {
+    copyOrderNumberOptions.value = res.data || []
+  } else {
+    copyOrderNumberOptions.value = []
+    ElMessage.error(res.msg || "令号列表获取失败")
+  }
+}
+
+// 选择项目后清空旧令号并加载关联令号
+const handleCopyProjectSelect = async projectId => {
+  const project = copyProjectOptions.value.find(item => item.projectId === projectId)
+  if (!project) {
+    handleCopyProjectClear()
+    return
+  }
+
+  copyForm.project = project.projectNo
+  copyForm.orderNumber = ""
+  copyForm.orderId = ""
+  copyOrderNumberOptions.value = []
+  await loadCopyOrderNumberOptions(projectId)
+}
+
+// 清空项目时移除项目和令号的关联数据
+const handleCopyProjectClear = () => {
+  copyForm.project = ""
+  copyForm.projectId = ""
+  copyForm.orderNumber = ""
+  copyForm.orderId = ""
+  copyOrderNumberOptions.value = []
+}
+
+// 选择令号后记录其主键，供后续拷贝操作使用
+const handleCopyOrderNumberSelect = orderId => {
+  const order = copyOrderNumberOptions.value.find(item => item.orderId === orderId)
+  copyForm.orderNumber = order?.lh || ""
+}
+
+// 清空令号时移除已选择令号的主键
+const handleCopyOrderNumberClear = () => {
+  copyForm.orderNumber = ""
+  copyForm.orderId = ""
+}
+
+// 重置拷贝弹窗的已选项目和令号
+const resetCopyForm = () => {
+  copyForm.project = ""
+  copyForm.projectId = ""
+  copyForm.orderNumber = ""
+  copyForm.orderId = ""
+  copyOrderNumberOptions.value = []
+}
+
+// 关闭拷贝弹窗并清空当前选择
+const closeCopyDialog = () => {
+  copyDialogVisible.value = false
+  resetCopyForm()
+}
+
+// 取消拷贝并关闭弹窗
+const handleCopyCancel = () => {
+  closeCopyDialog()
+}
+
+// 二次确认后执行封面拷贝
+const handleCopyConfirm = () => {
+  if (!copyForm.orderNumber) {
+    ElMessage.warning("请选择目标令号")
+    return
+  }
+
+  ElMessageBox.confirm("是否确认复制？", "提示", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning",
+  })
+    .then(async () => {
+      try {
+        const res = await GYHJXM002_G12({
+          LH: copyForm.orderNumber,
+          targetLH: route.query.orderNumber || "",
+        })
+        if (res.code == 200) {
+          ElMessage.success(res.msg || "复制成功")
+        } else {
+          ElMessage.error(res.msg || "复制失败")
+        }
+      } catch {
+        ElMessage.error("复制失败")
+      } finally {
+        closeCopyDialog()
+      }
+    })
+    .catch(() => {
+      closeCopyDialog()
+    })
+}
+
 // 页面头部事件处理
 const handleSearch = searchValue => {
   console.log("搜索内容:", searchValue)
@@ -603,6 +830,9 @@ const handleIconClick = icon => {
       break
     case "upgrade": // 升级
       handleUpgrade()
+      break
+    case "copy": // copy
+      openCopyDialog()
       break
     default:
       ElMessage.info(`切换到${icon}模式`)
@@ -806,7 +1036,7 @@ const applyCoverResponse = (res, { silent = false } = {}) => {
     tableData.value = [
       {
         id: new Date(),
-        CVERSION: "0.0", //版次
+        CVERSION: "0", //版次
         INSTRUCTIONS: "", //说明
         PREPARED_TIME: "", //编制：//2023-01-15 12:00:00
         PREPARED_URL: "", //编制人URL：
@@ -841,17 +1071,16 @@ const fetchData = debounce(() => {
 
 // 导出封面接口
 const ExportCover = async () => {
-  let params = {
-    LH: route.query.orderNumber, //项目令号
-    FCOVER_STATUS: pageSatus.value,
-  }
-  const res = await GYHJXM002_G08(params)
+  const res = await GYHJXM003_G18_post({
+    LH: route.query.orderNumber, // 项目令号
+    version: tableData.value[tableData.value.length - 1]?.CVERSION, // 当前封面版次
+  })
   ElMessage.success("导出封面成功")
 
   const url = URL.createObjectURL(res)
   const a = document.createElement("a")
   a.href = url
-  a.download = `封面_${new Date().getTime()}.xlsx`
+  a.download = `${route.query.orderNumber}_封面.xlsx`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -866,19 +1095,12 @@ const tableEdit = (val, row, index) => {
 // 右键事件处理函数
 const handleRightClick = (e, dom, fieldName) => {
   const targetDoms = e.currentTarget
-  proxy.$showRightBubble(
-    e,
-    targetDoms,
-    (value) => console.log(value),
-    '',
-    'red',
-    {
-      moduleName: 'COVER',
-      fieldName: fieldName,
-      enableAutoLoad: true,
-      enableAutoSave: true
-    }
-  )
+  proxy.$showRightBubble(e, targetDoms, value => console.log(value), "", "red", {
+    moduleName: "COVER",
+    fieldName: fieldName,
+    enableAutoLoad: true,
+    enableAutoSave: true,
+  })
 }
 
 const registerCoverApply = () => {
@@ -1353,6 +1575,13 @@ const checkNameValid = list => {
   right: 5px;
   z-index: 100;
 }
+:deep(.copy-dialog .el-form-item__label) {
+  color: #333;
+}
+:deep(.copy-dialog .el-input__wrapper) {
+  background-color: #fff;
+  box-shadow: 0 0 0 1px #dcdfe6 inset;
+}
 ::v-deep .export-file {
   .el-dialog__body {
     display: flex;
@@ -1397,13 +1626,13 @@ const checkNameValid = list => {
 //   // min-height: 30px;
 // }
 :deep(.el-form-item__label) {
-  color: #272f38;
+  color: #fff;
   text-align: right;
   font-family: "Alibaba PuHuiTi 3.0";
-  font-size: 18px;
+  font-size: 14px;
   font-style: normal;
   font-weight: 400;
-  line-height: 22px; /* 110% */
+  // line-height: 22px; /* 110% */
 }
 
 .header-style {
@@ -1453,6 +1682,11 @@ const checkNameValid = list => {
     align-items: center;
     height: 100%;
   }
+}
+
+.button-style {
+  margin-left: 10px;
+  font-size: 20px;
 }
 
 .icon-item {
@@ -1545,7 +1779,7 @@ const checkNameValid = list => {
   text-align: center;
 }
 :deep(.el-form-item__label) {
-  line-height: 45px !important;
+  // line-height: 45px !important;
 }
 .cover_cont {
   width: 80%;

@@ -214,6 +214,7 @@
                           >{{ $t("role.parentChildLinkage") }}</el-checkbox
                         >
                       </div>
+
                       <el-tree
                         class="tree-border"
                         :data="menuOptions"
@@ -875,13 +876,47 @@ const getList = async () => {
   }
 };
 
-// 获取菜单树
+let menuTreeRequestId = 0;
+
+// 获取菜单树。后发起的请求返回时，丢弃更早的结果，避免串到别的角色上。
 const getMenuTreeselect = async (id) => {
-  const data = {
+  const requestId = ++menuTreeRequestId;
+  const res = await treeselect({
     companyId: id,
-  };
-  const res = await treeselect(data);
-  menuOptions.value = res.data;
+  });
+  if (requestId !== menuTreeRequestId) return false;
+  menuOptions.value = Array.isArray(res.data) ? res.data : [];
+  await nextTick();
+  return true;
+};
+
+const collectMenuNodeIds = (nodes, idMap = new Map()) => {
+  if (!Array.isArray(nodes)) return idMap;
+  nodes.forEach((node) => {
+    if (node && node.id !== undefined && node.id !== null) {
+      idMap.set(String(node.id), node.id);
+    }
+    if (Array.isArray(node?.children) && node.children.length) {
+      collectMenuNodeIds(node.children, idMap);
+    }
+  });
+  return idMap;
+};
+
+// 只勾 menuIds 里的节点。第三个参数 false 表示不向下连选，半选父节点不会把子菜单全部勾上。
+const applyMenuCheckedKeys = (menuIds) => {
+  const idMap = collectMenuNodeIds(menuOptions.value);
+  const keys = (Array.isArray(menuIds) ? menuIds : [])
+    .map((id) => idMap.get(String(id)))
+    .filter((id) => id !== undefined);
+
+  nextTick(() => {
+    if (!menuRef.value) return;
+    menuRef.value.setCheckedKeys([]);
+    keys.forEach((id) => {
+      menuRef.value.setChecked(id, true, false);
+    });
+  });
 };
 
 // 处理搜索
@@ -1098,7 +1133,7 @@ const handleDelete = async () => {
     const res = await delRole({ roleIds: roleIds });
 
     if (res && res.code === 200) {
-      ElMessage.success(t("common.deleteSuccess"));
+      ElMessage.success(res.data);
 
       // 重置选中状态
       selectedRows.value = [];
@@ -1363,12 +1398,15 @@ const getAllChildren = (data) => {
   return children;
 };
 
-const handleCompanyChange = () => {
-  getMenuTreeselect(editForm.value.companyId);
+const handleCompanyChange = async () => {
+  const loaded = await getMenuTreeselect(editForm.value.companyId);
+  if (loaded) {
+    applyMenuCheckedKeys(editForm.value.menuIds);
+  }
 };
 
 // 修改handleRowClick方法，初始化权限数据
-const handleRowClick = (row, rowIndex) => {
+const handleRowClick = async (row, rowIndex) => {
   isAddMode.value = false;
   currentRowIndex.value = rowIndex;
   currentRoleId.value = row.roleId;
@@ -1397,23 +1435,15 @@ const handleRowClick = (row, rowIndex) => {
     getDataTree();
   }
 
-  getMenuTreeselect(row.companyId);
   getColumnTreeList();
-  // 设置菜单树选中状态
-  nextTick(() => {
-    if (menuRef.value && row.menuIds) {
-      editForm.value.menuCheckStrictly = false;
-      nextTick(() => {
-        menuRef.value.setCheckedKeys(row.menuIds);
-        nextTick(() => {
-          editForm.value.menuCheckStrictly = true;
-        });
-      });
-    }
-  });
 
   if (!showRightPanel.value && gridLayoutRef.value) {
     gridLayoutRef.value.toggleRightPanel();
+  }
+
+  const loaded = await getMenuTreeselect(row.companyId);
+  if (loaded && currentRoleId.value === row.roleId) {
+    applyMenuCheckedKeys(row.menuIds);
   }
 };
 
@@ -1538,15 +1568,8 @@ const changeActiveTab = (tabName) => {
   // 当切换tab时，根据当前角色详情设置树形结构的勾选状态
   if (roleDetail.value && currentRoleId.value) {
     nextTick(() => {
-      if (tabName === "role" && menuRef.value && editForm.value.menuIds) {
-        // 设置数据权限tab的树形勾选状态
-        editForm.value.menuCheckStrictly = false;
-        nextTick(() => {
-          menuRef.value.setCheckedKeys(editForm.value.menuIds);
-          nextTick(() => {
-            editForm.value.menuCheckStrictly = true;
-          });
-        });
+      if (tabName === "role" && editForm.value.menuIds) {
+        applyMenuCheckedKeys(editForm.value.menuIds);
       } else if (
         tabName === "data" &&
         dataRef.value &&
@@ -1597,12 +1620,7 @@ const handlePanelToggle = (isOpen) => {
           menuCheckStrictly: true,
         };
 
-        // 设置菜单树选中状态
-        nextTick(() => {
-          if (menuRef.value && roleDetail.value.menuIds) {
-            menuRef.value.setCheckedKeys(roleDetail.value.menuIds);
-          }
-        });
+        applyMenuCheckedKeys(roleDetail.value.menuIds);
       }
     } else if (tableData.value.length > 0) {
       // 如果没有选中行但有数据，默认选中当前显示的第一行
@@ -1618,12 +1636,7 @@ const handlePanelToggle = (isOpen) => {
           menuCheckStrictly: true,
         };
 
-        // 设置菜单树选中状态
-        nextTick(() => {
-          if (menuRef.value && firstRow.menuIds) {
-            menuRef.value.setCheckedKeys(firstRow.menuIds);
-          }
-        });
+        applyMenuCheckedKeys(firstRow.menuIds);
       }
     }
   }

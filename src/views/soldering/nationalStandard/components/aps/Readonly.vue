@@ -541,21 +541,21 @@
           style="width: 100%; height: 287mm; border-collapse: collapse"
         >
           <colgroup>
-            <col style="width: 10%" />
-            <col style="width: 10%" />
-            <col style="width: 12%" />
-            <col style="width: 8%" />
-            <col style="width: 10%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 11%" />
+            <col style="width: 7%" />
+            <col style="width: 9%" />
             <!--此处开始是一半-->
-            <col style="width: 8.5%" />
-            <col style="width: 8.5%" />
-            <col style="width: 10%" />
-            <col style="width: 23%" />
+            <col style="width: 8%" />
+            <col style="width: 8%" />
+            <col style="width: 9%" />
+            <col style="width: 21%" />
           </colgroup>
           <thead>
             <!--标题行-->
             <tr>
-              <td colspan="9" class="border-cell">
+              <td colspan="10" class="border-cell">
                 <div
                   style="
                     font-family: Arial, sans-serif;
@@ -680,7 +680,7 @@
                   </el-form-item>
                 </div>
               </td>
-              <td class="border-cell" colspan="4" style="vertical-align: top">
+              <td class="border-cell" colspan="5" style="vertical-align: top">
                 <div
                   style="
                     font-family: Arial, sans-serif;
@@ -781,7 +781,7 @@
                   recorded如适用，应记录连续加热或特殊加热)
                 </div>
               </td>
-              <td class="border-cell" colspan="4">
+              <td class="border-cell" colspan="5">
                 <!--嵌套表格解决样式问题-->
                 <div style="font-size: 12px; width: 100%">
                   <table style="width: 100%; border: none; border-collapse: collapse">
@@ -916,6 +916,59 @@
                           >
                             <span class="readonly-underline">{{
                               form.shieldingFlowRate
+                            }}</span>
+                          </el-form-item>
+                        </td>
+                      </tr>
+                      <!--保护气2行-->
+                      <tr>
+                        <td style="border: none; padding: 0; text-align: left">
+                          <span style="font-size: 11.5px; margin-top: 4px"
+                            >Shielding&nbsp;保护气2</span
+                          >
+                        </td>
+                        <td style="border: none; padding: 0; text-align: center">
+                          <el-form-item
+                            prop="SHELDING_GAS2"
+                            style="
+                              padding: 0 1.5px;
+                              flex: 1;
+                              margin-bottom: 0;
+                              margin-top: 4px;
+                            "
+                          >
+                            <span class="readonly-underline">{{
+                              form.shieldingGas2
+                            }}</span>
+                          </el-form-item>
+                        </td>
+                        <td style="border: none; padding: 0; text-align: center">
+                          <el-form-item
+                            prop="SHELDING_MIXTURE2"
+                            style="
+                              padding: 0 1.5px;
+                              flex: 1;
+                              margin-bottom: 0;
+                              margin-top: 4px;
+                            "
+                          >
+                            <span class="readonly-underline">{{
+                              form.shieldingMixture2
+                            }}</span>
+                          </el-form-item>
+                        </td>
+                        <td style="border: none; padding: 0; text-align: center">
+                          <el-form-item
+                            prop="SHELDING_FLOW_RATE2"
+                            style="
+                              padding: 0 1.5px;
+                              flex: 1;
+                              margin-bottom: 0;
+                              margin-top: 4px;
+                            "
+                          >
+                            <span class="readonly-underline">{{
+                              form.shieldingFlowRate2
                             }}</span>
                           </el-form-item>
                         </td>
@@ -1079,7 +1132,7 @@
               </td>
             </tr>
             <tr>
-              <td colspan="9" class="border-cell">
+              <td colspan="10" class="border-cell">
                 <div
                   style="
                     font-family: Arial, sans-serif;
@@ -1106,6 +1159,13 @@
                 style="font-size: 12px; text-align: center"
               >
                 Process<br />焊接方法
+              </td>
+              <td
+                class="border-cell"
+                rowspan="2"
+                style="font-size: 12px; text-align: center"
+              >
+                Types<br />机动化程度
               </td>
               <td
                 class="border-cell"
@@ -1173,6 +1233,14 @@
                 </td>
                 <td class="border-cell">
                   <el-form-item
+                    prop="types"
+                    style="margin-bottom: 0; flex: 1"
+                  >
+                    <span class="readonly-underline">{{ item.types }}</span>
+                  </el-form-item>
+                </td>
+                <td class="border-cell">
+                  <el-form-item
                     prop="detailClassification"
                     style="margin-bottom: 0; flex: 1"
                   >
@@ -1225,7 +1293,7 @@
               </tr>
             </template>
             <tr>
-              <td class="border-cell" colspan="9" style="font-size: 12px">
+              <td class="border-cell" colspan="10" style="font-size: 12px">
                 (Amps and volts, or power or energy range, should be recorded foreach
                 electrode size, position, and thickness, etc.)<br />（电流、电压和功率或能量范围宜按每种电极尺寸、位置和厚度等分别记录）
                 <div style="display: flex">
@@ -1287,7 +1355,7 @@
               </td>
             </tr>
             <tr>
-              <td class="border-cell" colspan="9" style="font-size: 12px">
+              <td class="border-cell" colspan="10" style="font-size: 12px">
                 <div style="font-weight: bold; font-size: 12px">
                   TECHNIQUE (QW-410) 操作技术
                 </div>
@@ -1546,6 +1614,9 @@ const form = ref({
   shieldingGas: "", // 保护气
   shieldingMixture: "", // 保护气混合比
   shieldingFlowRate: "", // 保护气流量
+  shieldingGas2: "", // 保护气2
+  shieldingMixture2: "", // 保护气2混合比
+  shieldingFlowRate2: "", // 保护气2流量
   trailingGas: "", // 尾保护气
   trailingMixture: "", // 尾保护气混合比
   trailingFlowRate: "", // 尾保护气流量
@@ -1561,6 +1632,7 @@ const form = ref({
     {
       weldPass: "", // 焊道/焊层
       detailProcess: "", // 焊接方法
+      types: "", // 机动化程度
       detailClassification: "", // 焊材分类
       detailDiameter: "", // 直径
       detailCurrentType: "", // 电流类型
@@ -1572,6 +1644,7 @@ const form = ref({
     {
       weldPass: "", // 焊道/焊层
       detailProcess: "", // 焊接方法
+      types: "", // 机动化程度
       detailClassification: "", // 焊材分类
       detailDiameter: "", // 直径
       detailCurrentType: "", // 电流类型
@@ -1583,6 +1656,7 @@ const form = ref({
     {
       weldPass: "", // 焊道/焊层
       detailProcess: "", // 焊接方法
+      types: "", // 机动化程度
       detailClassification: "", // 焊材分类
       detailDiameter: "", // 直径
       detailCurrentType: "", // 电流类型
@@ -1800,6 +1874,9 @@ const showFun = (formValue, editble) => {
       shieldingGas: "", // 保护气
       shieldingMixture: "", // 保护气混合比
       shieldingFlowRate: "", // 保护气流量
+      shieldingGas2: "", // 保护气2
+      shieldingMixture2: "", // 保护气2混合比
+      shieldingFlowRate2: "", // 保护气2流量
       trailingGas: "", // 尾保护气
       trailingMixture: "", // 尾保护气混合比
       trailingFlowRate: "", // 尾保护气流量
@@ -1815,6 +1892,7 @@ const showFun = (formValue, editble) => {
         {
           weldPass: "", // 焊道/焊层
           detailProcess: "", // 焊接方法
+          types: "", // 机动化程度
           detailClassification: "", // 焊材分类
           detailDiameter: "", // 直径
           detailCurrentType: "", // 电流类型
@@ -1826,6 +1904,7 @@ const showFun = (formValue, editble) => {
         {
           weldPass: "", // 焊道/焊层
           detailProcess: "", // 焊接方法
+          types: "", // 机动化程度
           detailClassification: "", // 焊材分类
           detailDiameter: "", // 直径
           detailCurrentType: "", // 电流类型
@@ -1837,6 +1916,7 @@ const showFun = (formValue, editble) => {
         {
           weldPass: "", // 焊道/焊层
           detailProcess: "", // 焊接方法
+          types: "", // 机动化程度
           detailClassification: "", // 焊材分类
           detailDiameter: "", // 直径
           detailCurrentType: "", // 电流类型

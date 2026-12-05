@@ -254,6 +254,21 @@
                       </el-form-item>
                     </div>
                   </div>
+                  <div class="detail-section">
+                    <!-- <div class="section-title">用户名称 ：</div> -->
+                    <div class="section-value">
+                      <el-form-item  :label="$t('user.userName')">
+                        <div class="input-wrapper">
+                          <el-input
+                            v-model="form.userName"
+                            :placeholder="$t('user.userName')"
+                            maxlength="30"
+                          />
+                        </div>
+                      </el-form-item>
+                    </div>
+                  </div>
+
                   <div class="detail-section" v-if="isAddMode">
                     <!-- <div class="section-title">用户名称：</div> -->
                     <div class="section-value">

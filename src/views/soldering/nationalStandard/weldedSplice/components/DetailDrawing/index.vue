@@ -19,14 +19,16 @@
           @contextmenu.prevent="e => handleRowContextMenu(e, fit, index)"
         >
           <div class="image-drag-handle" @click="changeImg(fit, index)">
-            <div v-if="fit.url" :class="active == fit.id ? 'active' : 'activeClass'"  style="display: flex;align-items: center;justify-content: center;">
+            <div
+              v-if="fit.url"
+              :class="active == fit.id ? 'active' : 'activeClass'"
+              style="display: flex; align-items: center; justify-content: center"
+            >
               <el-image
-
-              :src="fit.url"
-
-              @dblclick="dblclickImg(fit)"
-              style="width:auto; height: 290px;"
-            />
+                :src="fit.url"
+                @dblclick="dblclickImg(fit)"
+                style="width: auto; height: 290px"
+              />
             </div>
             <image-upload
               :class="active == fit.id ? 'active' : 'activeClass'"
@@ -75,6 +77,7 @@
               :border="false"
               @mousedown.stop
               @click.stop
+              maxlength="38"
               @focus="changeImg(fit, index)"
               @blur="textBlur(fit.name, index)"
             ></el-input>
@@ -117,10 +120,20 @@
 <script setup name="JDT">
 import { ElMessage, ElMessageBox, ElLoading } from "element-plus"
 import { VueDraggable } from "vue-draggable-plus"
-import { GYHJXM012_G01, GYHJXM012_G02, GYHJXM012_G03 } from "./index.js"
+import {
+  GYHJXM012_G01,
+  GYHJXM012_G02,
+  GYHJXM012_G03,
+  GYHJXM012_G04_post,
+} from "./index.js"
+import { saveAs } from "file-saver"
+import { getProjectLH } from "@/layout/components/Sidebar/projectRouteSync.js"
+import { GYHJXM006_G14_get } from "@/api/GYHJXM006"
 import f12 from "@/assets/node/12.jpeg"
 import { isHttp, isEmpty } from "@/utils/validate"
 import request from "@/utils/request"
+import { resolveFileUrl } from "@/utils/fileUrl"
+import { expandHfNoItems } from "../NodeList/utils/expandHfNo.js"
 const { proxy } = getCurrentInstance()
 const addUpload = ref(null)
 import useUserStore from "@/store/modules/user"
@@ -134,7 +147,7 @@ const fitss = ref([])
 const originFitss = ref([]) //原数据
 const addImg = ref("")
 const borderHighlight = ref(false)
-const emit = defineEmits(["textClose", "searchCriteria","setOpen","setClose"])
+const emit = defineEmits(["textClose", "searchCriteria", "setOpen", "setClose"])
 const PASTE_BOX_ID = "detail-drawing-paste-box"
 
 // 添加响应式变量来跟踪当前激活的图片索引
@@ -155,6 +168,8 @@ const contextImg = ref("")
 const contextIndex = ref(null)
 const selectIndex = ref(null)
 const pasteUploading = ref(false)
+// 导出进行中时避免重复提交相同的下载请求。
+const isExporting = ref(false)
 
 const createPasteBox = () => ({
   id: PASTE_BOX_ID,
@@ -182,12 +197,7 @@ const prepareDetailDrawingListForSave = list => {
   )
 }
 
-const toDisplayImageUrl = url => {
-  if (isEmpty(url)) return ""
-  if (String(url).startsWith("data:") || isHttp(url)) return url
-  if (String(url).startsWith(import.meta.env.VITE_APP_BASE_API)) return url
-  return import.meta.env.VITE_APP_BASE_API + url
-}
+const toDisplayImageUrl = url => resolveFileUrl(url)
 
 const syncImageList = list => {
   originFitss.value = ensureSinglePasteBox(list)
@@ -323,7 +333,7 @@ onUnmounted(() => {
 // 获取数据
 const getList = async searchValue => {
   try {
-    emit('setOpen')
+    emit("setOpen")
 
     let params = {
       LH: route.query.orderNumber,
@@ -345,8 +355,8 @@ const getList = async searchValue => {
   } catch (error) {
     console.error("获取数据出错：", error)
     syncImageList([])
-  } finally{
-    emit('setClose')
+  } finally {
+    emit("setClose")
   }
 }
 
@@ -476,10 +486,7 @@ function checkWeldCodeValid(code) {
   const trimCode = code.trim()
 
   // 统一把【中文逗号、全角括号】替换成英文符号
-  const normalized = trimCode
-    .replace(/，/g, ",")
-    .replace(/（/g, "(")
-    .replace(/）/g, ")")
+  const normalized = trimCode.replace(/，/g, ",").replace(/（/g, "(").replace(/）/g, ")")
 
   // 按英文逗号分割并去空格
   const codeList = normalized
@@ -626,40 +633,6 @@ const handleAdd = row => {
 }
 
 // ==========================
-// 工具函数：提取 前缀+主数字
-// A3    → { prefix: 'A', num: 3 }
-// A3-10 → { prefix: 'A', num: 3 }
-// J1-2  → { prefix: 'J', num: 1 }
-// ==========================
-function parseWeldCode(code) {
-  let mainCode = code.split("-")[0]
-  const reg = /^([A-Za-z]+)(\d+)/
-  const match = mainCode.match(reg)
-  if (!match) return null
-
-  return {
-    prefix: match[1].toUpperCase(),
-    num: parseInt(match[2], 10),
-  }
-}
-
-function parseWeldRange(code) {
-  const reg = /^([A-Za-z]+)(\d+)~([A-Za-z]+)(\d+)$/
-  const match = code.match(reg)
-  if (!match) return null
-
-  const p1 = match[1].toUpperCase()
-  const p2 = match[3].toUpperCase()
-  if (p1 !== p2) return null
-
-  return {
-    prefix: p1,
-    start: parseInt(match[2], 10),
-    end: parseInt(match[4], 10),
-  }
-}
-
-// ==========================
 // 提交函数（已修复 A1~A20）
 // ==========================
 const submitForm = async () => {
@@ -682,10 +655,7 @@ const submitForm = async () => {
     const weldNo = (item.name || "").trim()
     if (!weldNo) continue
 
-    const normalized = weldNo
-      .replace(/，/g, ",")
-      .replace(/（/g, "(")
-      .replace(/）/g, ")")
+    const normalized = weldNo.replace(/，/g, ",").replace(/（/g, "(").replace(/）/g, ")")
     const codeArr = normalized
       .split(",")
       .map(i => i.trim())
@@ -707,43 +677,15 @@ const submitForm = async () => {
     const weldNo = (item.name || "").trim()
     if (!weldNo) continue
 
-    const normalized = weldNo
-      .replace(/，/g, ",")
-      .replace(/（/g, "(")
-      .replace(/）/g, ")")
-    const codeArr = normalized
-      .split(",")
-      .map(c => c.trim())
-      .filter(Boolean)
-
-    for (const code of codeArr) {
-      if (code.includes("+") || code.includes("/")) continue
-
-      if (code.includes("~")) {
-        const range = parseWeldRange(code)
-        if (!range) continue
-
-        for (let n = range.start; n <= range.end; n++) {
-          const key = `${range.prefix}${n}`
-          if (codeMap.has(key)) {
-            ElMessage.error(`禁止提交：${key} 重复！`)
-            active.value = item.id
-            return
-          }
-          codeMap.set(key, item)
-        }
-      } else {
-        const parsed = parseWeldCode(code)
-        if (!parsed) continue
-
-        const key = `${parsed.prefix}${parsed.num}`
-        if (codeMap.has(key)) {
-          ElMessage.error(`禁止提交：${key} 重复！`)
-          active.value = item.id
-          return
-        }
-        codeMap.set(key, item)
+    const keys = expandHfNoItems(weldNo)
+    for (const key of keys) {
+      const mapKey = String(key).toUpperCase()
+      if (codeMap.has(mapKey)) {
+        ElMessage.error(`禁止提交：${key} 重复！`)
+        active.value = item.id
+        return
       }
+      codeMap.set(mapKey, item)
     }
   }
 
@@ -763,6 +705,10 @@ const submitForm = async () => {
     return
   }
   if (result.type == "repeat") {
+    ElMessage.error(result.errorMsg || `接头编号不能重复！`)
+    if (result.errorIndex >= 0 && listData[result.errorIndex]) {
+      active.value = listData[result.errorIndex].id
+    }
     if (result.content) {
       searchList(result.content)
       emit("searchCriteria", result.content)
@@ -826,28 +772,16 @@ function validateUniqueNameAndUrl(list) {
   const nameSegments = new Set()
   const urlMap = {}
 
-  // 解析复杂name为独立编号数组（支持 + - / , ，）
+  // 解析复杂 name 为独立编号（A1-1+S1/2/3 → A1-1+S1, A1-1+S2, A1-1+S3）
   function parseNameSegments(name) {
     if (!name) return []
-    let cleanedName = name.replace(/[()]/g, "") // 移除()
-
-    // 🔥 关键：统一把 中文逗号 → 英文逗号
-    cleanedName = cleanedName.replace(/，/g, ",")
-
-    // 🔥 先按逗号拆分多个编号，再对每个编号按 + - / 拆分
-    const allSegments = []
-    const commaParts = cleanedName
-      .split(",")
-      .map(s => s.trim())
-      .filter(Boolean)
-
-    for (let part of commaParts) {
-      const segs = part.split(/[+\-\/]/).filter(s => s.trim() !== "")
-      allSegments.push(...segs)
-    }
-
-    // 去重返回
-    return [...new Set(allSegments)]
+    return [
+      ...new Set(
+        expandHfNoItems(name)
+          .map(seg => String(seg).trim())
+          .filter(Boolean),
+      ),
+    ]
   }
 
   // 遍历数组时记录下标
@@ -881,15 +815,15 @@ function validateUniqueNameAndUrl(list) {
     const currentName = String(item.name ?? "").trim()
     const currentSegments = parseNameSegments(currentName)
 
-    // 🔥 检查：当前拆分出来的每一个编号 是否已经存在
     for (const seg of currentSegments) {
-      if (nameSegments.has(seg)) {
+      const segKey = String(seg).toUpperCase()
+      if (nameSegments.has(segKey)) {
         return {
           isValid: false,
           errorMsg: `接头编号不能重复！(${seg})`,
           type: "repeat",
           content: seg,
-          errorIndex: index, // 重复位置
+          errorIndex: index,
         }
       }
     }
@@ -907,7 +841,7 @@ function validateUniqueNameAndUrl(list) {
 
     // 记录所有编号
     nameMap[currentName] = index
-    currentSegments.forEach(seg => nameSegments.add(seg))
+    currentSegments.forEach(seg => nameSegments.add(String(seg).toUpperCase()))
 
     // 4. 校验url是否重复
     const currentUrl = String(item.url ?? "").trim()
@@ -931,20 +865,36 @@ function validateUniqueNameAndUrl(list) {
   }
 }
 
-// 导出
+// 按项目体系选择细节图导出接口并下载当前令号对应的 Excel。
 const handleExport = async () => {
-  let params = {
-    LH: route.query.orderNumber, //项目令号
+  if (isExporting.value) return
+
+  const LH = getProjectLH(route)
+  if (!LH) {
+    ElMessage.warning("请先选择项目令号")
+    return
   }
-  const res = await GYHJXM012_G03(params)
-  const url = URL.createObjectURL(res)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${new Date().getTime()}.xlsx`
-  a.click()
-  URL.revokeObjectURL(url)
-  ElMessage.success("导出成功！")
-  // originFitss.value.splice(index, 1);
+
+  isExporting.value = true
+  const exportLoading = ElLoading.service({ text: "正在导出接头细节图，请稍候" })
+  try {
+    const blob = await GYHJXM012_G04_post({ LH })
+    if (!(blob instanceof Blob) || !blob.size) {
+      throw new Error("导出文件为空")
+    }
+    if (blob.type.toLowerCase().includes("json")) {
+      const result = JSON.parse(await blob.text())
+      throw new Error(result.msg || "接头细节图导出失败")
+    }
+
+    saveAs(blob, `${LH}_接头细节图.xlsx`)
+    ElMessage.success("导出成功！")
+  } catch (error) {
+    ElMessage.error(error?.message || "接头细节图导出失败")
+  } finally {
+    isExporting.value = false
+    exportLoading.close()
+  }
 }
 
 // 打印

@@ -1,6 +1,7 @@
 const SPEC_TOKEN_REG = /^([\d.]+)(?:(od|id|d)([\d.]+))?$/i
-const STORED_SPEC_REG = /^(.+?)\s+T=([\d.]+)(?:\s+([a-zA-Z]+)=([\d.]+))?$/i
-const STORED_SPEC_ONLY_REG = /^T=([\d.]+)(?:\s+([a-zA-Z]+)=([\d.]+))?$/i
+/** 兼容 `T=2.6 d=5` 与落库/展示常见的紧贴写法 `T=2.6d=5` */
+const STORED_SPEC_REG = /^(.+?)\s+T=([\d.]+)(?:\s*([a-zA-Z]+)=([\d.]+))?$/i
+const STORED_SPEC_ONLY_REG = /^T=([\d.]+)(?:\s*([a-zA-Z]+)=([\d.]+))?$/i
 
 const SEMICOLON_CHARS = /[\uFF1B\uFF1B]+/g
 const COMMA_CHARS = /[\uFF0C\u3001\uFE51\uFE52\uFF0C\u3001,]+/g
@@ -13,18 +14,26 @@ function isValidGradePart(grade = "") {
   return Boolean(String(grade ?? "").trim())
 }
 
-/** 牌号与规格分隔符：优先 /，兼容旧数据中的空格 */
+/** 牌号与规格分隔符：/ 或空格后面必须是合法规格，牌号自身可含 /316L 这类写法 */
 function splitGradeAndSpec(group = "") {
   const text = String(group ?? "").trim()
   if (!text) return null
 
-  const slashMatch = text.match(/^(.+?)\/([\d].*)$/)
-  if (slashMatch) {
-    return { gradePart: slashMatch[1].trim(), specPart: slashMatch[2].trim() }
+  const slashIndexes = []
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "/") slashIndexes.push(index)
+  }
+
+  for (let index = slashIndexes.length - 1; index >= 0; index -= 1) {
+    const slashIndex = slashIndexes[index]
+    const gradePart = text.slice(0, slashIndex).trim()
+    const specPart = text.slice(slashIndex + 1).trim()
+    if (!gradePart || !/^[\d]/.test(specPart) || !isValidSpecPart(specPart)) continue
+    return { gradePart, specPart }
   }
 
   const spaceMatch = text.match(/^(.+?)\s+([\d].*)$/)
-  if (spaceMatch) {
+  if (spaceMatch && isValidSpecPart(spaceMatch[2].trim())) {
     return { gradePart: spaceMatch[1].trim(), specPart: spaceMatch[2].trim() }
   }
 
@@ -55,8 +64,8 @@ export function extractBaseMaterialGradeFilterKeyword(raw = "") {
   currentSegment = currentSegment.trim()
   if (!currentSegment) return ""
 
-  // 已进入规格输入（含 /），左侧待选区展示全部
-  if (currentSegment.includes("/")) {
+  // 只有 / 后面已经是合法规格时才停止按牌号筛选
+  if (splitGradeAndSpec(currentSegment)) {
     return ""
   }
 
@@ -68,15 +77,7 @@ export function extractBaseMaterialGradeFilterKeyword(raw = "") {
       .split(",")
       .map(item => item.trim())
       .filter(Boolean)
-    const lastGrade = grades[grades.length - 1] ?? ""
-    if (/^[\d.]/.test(lastGrade) && grades.length > 1) {
-      return grades[grades.length - 2] ?? grades[0] ?? ""
-    }
-    return lastGrade
-  }
-
-  if (/^[\d.]/.test(gradePart)) {
-    return ""
+    return grades[grades.length - 1] ?? ""
   }
 
   return gradePart
@@ -130,6 +131,14 @@ function parseSpecToken(token = "") {
   }
 
   return { thickness, diameter: null, diameterLabel: "d" }
+}
+
+function isValidSpecPart(specPart = "") {
+  const tokens = String(specPart ?? "")
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean)
+  return tokens.length > 0 && tokens.every(token => parseSpecToken(token))
 }
 
 function formatSpecToken(spec, diameterLabelOverride = null) {
@@ -260,7 +269,7 @@ function collectStoredMaterialEntryParts(entry = "") {
         return
       }
       if (isValidAggregatedGrade(groupText)) {
-        appendGrade(groupText.split(/\s+/)[0] || groupText)
+        appendGrade(groupText)
       }
     })
     return { grades, thicknesses, diameters, diameterLabels }
@@ -275,7 +284,7 @@ function collectStoredMaterialEntryParts(entry = "") {
     }
 
     if (isValidAggregatedGrade(segment)) {
-      appendGrade(segment.split(/\s+/)[0] || segment)
+      appendGrade(segment)
     }
   })
 
@@ -408,7 +417,7 @@ export function getBaseMaterialInputValidationError(raw = "") {
     const gradeSpec = splitGradeAndSpec(group)
 
     if (!gradeSpec) {
-      if (/^[\d.]/.test(group)) {
+      if (group.startsWith("/")) {
         return `缺少牌号，${BASE_MATERIAL_FORMAT_HINT}`
       }
 
@@ -464,6 +473,69 @@ export function getBaseMaterialInputValidationError(raw = "") {
   return ""
 }
 
+function lastIndexOfChars(text = "", chars = []) {
+  return chars.reduce(
+    (index, char) => Math.max(index, String(text).lastIndexOf(char)),
+    -1,
+  )
+}
+
+/** 找到最后一条母材前面的分隔符。规格里的逗号（如 3.5,4.5d2）不算母材分隔。 */
+function findLastBaseMaterialSeparatorIndex(raw = "") {
+  const text = String(raw ?? "")
+  if (!text) return -1
+
+  const groups = []
+  let start = 0
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== ";" && text[index] !== "\uFF1B") continue
+    groups.push({ start, end: index })
+    start = index + 1
+  }
+  groups.push({ start, end: text.length })
+
+  const nonEmpty = groups.filter(group => text.slice(group.start, group.end).trim())
+  let boundary = -1
+  if (nonEmpty.length >= 2) {
+    boundary = nonEmpty[nonEmpty.length - 1].start - 1
+  }
+
+  const lastGroup = nonEmpty[nonEmpty.length - 1]
+  if (!lastGroup) return boundary
+
+  const groupText = text.slice(lastGroup.start, lastGroup.end)
+  const lead = groupText.length - groupText.trimStart().length
+  const trimmed = groupText.trim()
+  const gradeSpec = splitGradeAndSpec(trimmed)
+  let gradeRegion = trimmed
+  if (gradeSpec?.specPart) {
+    const specIndex = trimmed.lastIndexOf(gradeSpec.specPart)
+    if (specIndex >= 0) gradeRegion = trimmed.slice(0, specIndex)
+  }
+
+  const gradeComma = lastIndexOfChars(gradeRegion, [",", "\uFF0C"])
+  if (gradeComma >= 0) return lastGroup.start + lead + gradeComma
+  return boundary
+}
+
+/**
+ * 末尾有逗号时把新牌号拼到后面；
+ * 已有两条及以上母材且末尾没有逗号时，只替换最后一条；
+ * 只有一条时整段替换。
+ */
+export function replaceLastBaseMaterialInInput(raw = "", nextSegment = "") {
+  const next = String(nextSegment ?? "").trim()
+  const current = String(raw ?? "").replace(/[ \t]+$/g, "")
+  if (!next) return current
+  if (!current || /[，,]$/.test(current)) {
+    return current ? `${current}${next}` : next
+  }
+
+  const separatorIndex = findLastBaseMaterialSeparatorIndex(current)
+  if (separatorIndex < 0) return next
+  return `${current.slice(0, separatorIndex + 1)}${next}`
+}
+
 export function parseBaseMaterialInput(raw = "") {
   const normalized = normalizeBaseMaterialInput(raw)
   if (!normalized) return []
@@ -505,7 +577,7 @@ export function flattenBaseMaterialPreviewLines(materials = []) {
 
 function formattedSpecToToken(part = "") {
   const text = String(part ?? "").trim()
-  const withDiameter = text.match(/^T=([\d.]+)\s+([a-zA-Z]+)=([\d.]+)$/)
+  const withDiameter = text.match(/^T=([\d.]+)\s*([a-zA-Z]+)=([\d.]+)$/)
   if (withDiameter && isValidDiameterLabel(withDiameter[2])) {
     return `${withDiameter[1]}${withDiameter[2]}${withDiameter[3]}`
   }
@@ -514,13 +586,12 @@ function formattedSpecToToken(part = "") {
   return text
 }
 
-/** 将已选母材格式化回 input 可编辑文本，牌号与规格之间使用 / */
+/** 将已选母材格式化回 input 可编辑文本，牌号与规格之间使用空格（与解析落库格式一致） */
 export function formatBaseMaterialForInput(material = "") {
   const raw = String(material ?? "").trim()
   if (!raw) return ""
   if (!raw.includes("T=")) {
-    const firstLine = raw.split("\n")[0]?.trim() ?? ""
-    return firstLine.split(/\s+/)[0] || firstLine || raw
+    return raw.replace(/\s+/g, " ").trim()
   }
 
   const lines = raw
@@ -559,5 +630,5 @@ export function formatBaseMaterialForInput(material = "") {
   }
 
   if (!specs.length) return grade
-  return `${grade}/${specs.join(",")}`
+  return `${grade} ${specs.join(",")}`
 }

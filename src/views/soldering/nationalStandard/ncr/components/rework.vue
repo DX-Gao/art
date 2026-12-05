@@ -1,5 +1,6 @@
 <template>
   <div class="table-wrapper common-scroll">
+
     <table class="repair-table">
       <tr>
         <td class="table-title"><b>LMT</b></td>
@@ -37,7 +38,8 @@
           <el-input v-model="item.weldCode" readonly class="cell-input" />
         </td>
         <td>
-          <el-select
+          {{ item.ppjlno }}
+          <!-- <el-select
             v-model="item.filmNo"
             clearable
             placeholder=""
@@ -50,10 +52,11 @@
               :label="option.label"
               :value="option.value"
             />
-          </el-select>
+          </el-select> -->
         </td>
         <td>
-          <el-select
+          {{ item.weldingMethod }}
+          <!-- <el-select
             v-model="item.weldingMethod"
             clearable
             placeholder=""
@@ -66,10 +69,11 @@
               :label="option.label"
               :value="option.value"
             />
-          </el-select>
+          </el-select> -->
         </td>
         <td>
-          <el-select
+          {{ item.defectPosition }}
+          <!-- <el-select
             v-model="item.defectPosition"
             clearable
             placeholder=""
@@ -81,10 +85,11 @@
               :label="option.label"
               :value="option.value"
             />
-          </el-select>
+          </el-select> -->
         </td>
         <td>
-          <el-select
+          {{ item.defectNature }}
+          <!-- <el-select
             v-model="item.defectNature"
             clearable
             placeholder=""
@@ -96,7 +101,7 @@
               :label="option.label"
               :value="option.value"
             />
-          </el-select>
+          </el-select> -->
         </td>
         <td>
           <el-input v-model="item.repairLength" class="cell-input" />
@@ -110,6 +115,7 @@
       </tr>
 
       <tr>
+
         <td class="label-col">签发</td>
         <td class="">
           <el-input v-model="formData.issue" class="cell-input" />
@@ -330,10 +336,13 @@
   </div>
   <div class="btn-area">
     <el-button type="primary" @click="handleSave">保存</el-button>
-    <el-button v-show="canSubmit" type="primary" @click="handleSubmit">提交</el-button>
-    <el-button v-show="canCancelSubmit" type="primary" @click="handleCancelSubmit"
-      >取消提交</el-button
+    <el-button v-show="canSubmit" type="primary" @click="handleSubmit" v-if="chkStatus==1">受理</el-button>
+    <el-button v-show="canCancelSubmit" v-if="chkStatus==2" type="primary" @click="handleCancelSubmit"
+      >取消受理</el-button
     >
+
+
+    <!-- <el-button  type="primary" @click="SubmitTable" v-if="chkStatus==1">保存</el-button> -->
   </div>
 </template>
 
@@ -352,6 +361,10 @@ const props = defineProps({
     default: "",
   },
   ncrNo: {
+    type: String,
+    default: "",
+  },
+  chkStatus: {
     type: String,
     default: "",
   },
@@ -392,7 +405,7 @@ const createForm = () => ({
   // 日期
   signDate: "",
   // 缺陷明细列表，对应表格上方 5 行明细
-  repairDetailList: Array.from({ length: 5 }, () => createRepairDetailItem()),
+  repairDetailList: Array.from({ length: 1 }, () => createRepairDetailItem()),
   // 缺陷原因分析
   defectCauseAnalysis: "",
   // 返修焊工
@@ -606,6 +619,7 @@ async function loadRepairTableDict(rowData = {}) {
 function setFormData(row = {}, details = {}) {
   const rowData = JSON.parse(JSON.stringify(row || {}))
   const defaultForm = createForm()
+
   const nextFormData = {}
   const detailList = Array.isArray(rowData.repairDetailList)
     ? rowData.repairDetailList
@@ -625,7 +639,7 @@ function setFormData(row = {}, details = {}) {
       return values[index] ?? defaultValue
     })
   })
-  nextFormData.repairDetailList = defaultForm.repairDetailList.map(
+  nextFormData.repairDetailList = details.repairDetailListJson.map(
     (defaultItem, index) => ({
       ...defaultItem,
       ...(detailList[index] || {}),
@@ -635,7 +649,7 @@ function setFormData(row = {}, details = {}) {
   Object.keys(formData).forEach(key => {
     delete formData[key]
   })
-  Object.assign(formData, nextFormData)
+ Object.assign(formData, nextFormData, details)
   loadRepairTableDict(rowData)
 }
 

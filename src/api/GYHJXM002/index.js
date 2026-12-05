@@ -118,12 +118,7 @@ export function GYHJXM002_G07(data) {
 
 // 导出封面接口
 export function GYHJXM002_G08(params) {
-  if (dataFlag == 0) {
-    return {
-      code: 200,
-      msg: "新增成功",
-    };
-  } else {
+
     return request({
       url: "/project/cover/GYHJXM002_G08_post",
       method: 'post',
@@ -131,7 +126,7 @@ export function GYHJXM002_G08(params) {
       responseType: 'blob'
 
     });
-  }
+
 }
 
 // 审核人列表
@@ -147,6 +142,77 @@ export function GYHJXM002_G09(query) {
       url: "/project/cover/GYHJXM002_G09_get",
       method: "get",
       params: query,
+    });
+  }
+}
+
+// 拷贝封面数据到目标令号
+export function GYHJXM002_G12(data) {
+  if (dataFlag == 0) {
+    return {
+      code: 200,
+      msg: "执行成功!",
+      data: {},
+    };
+  } else {
+    return request({
+      url: "/project/cover/GYHJXM002_G12_post",
+      method: "post",
+      data,
+    });
+  }
+}
+
+// 拷贝封面的项目列表
+export function GYHJXM002_G13() {
+  if (dataFlag == 0) {
+    return {
+      code: 200,
+      data: [],
+      msg: "查询成功",
+    };
+  } else {
+    return request({
+      url: "/project/cover/GYHJXM002_G13_get",
+      method: "get",
+    });
+  }
+}
+
+// 根据项目获取可拷贝的令号列表
+export function GYHJXM002_G14(query) {
+  if (dataFlag == 0) {
+    return {
+      code: 200,
+      data: [],
+      msg: "查询成功",
+    };
+  } else {
+    return request({
+      url: "/project/cover/GYHJXM002_G14_get",
+      method: "get",
+      params: query,
+    });
+  }
+}
+
+
+
+
+// 导出封面接口
+export function GYHJXM002_G18_post(params) {
+  if (dataFlag == 0) {
+    return {
+      code: 200,
+      msg: "新增成功",
+    };
+  } else {
+    return request({
+      url: "/project/cover/GYHJXM002_G18_post",
+      method: 'post',
+      data: params,
+      responseType: 'blob'
+
     });
   }
 }

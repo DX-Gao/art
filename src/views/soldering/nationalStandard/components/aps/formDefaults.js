@@ -85,6 +85,7 @@ export function normalizeDataSourceRow(item = {}) {
   const speed = item.detailTravelSpeedRange ?? item.travelSpeed ?? ""
   return {
     ...item,
+    types: item.types ?? item.detailMechanization ?? "",
     detailAmpsRange: item.detailAmpsRange ?? item.amperage ?? "",
     voltage0: String(volts).split("~")[0] || "",
     voltage1: String(volts).split("~")[1] || "",
@@ -107,6 +108,7 @@ export function createDefaultDataSource() {
     normalizeDataSourceRow({
       weldPass: "",
       detailProcess: "",
+      types: "",
       detailClassification: "",
       detailDiameter: "Φ",
       detailCurrentType: "",

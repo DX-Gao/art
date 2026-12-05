@@ -79,9 +79,9 @@
 </template>
 
 <script setup>
-import { isExternal } from "@/utils/validate"
 import { getToken } from "@/utils/auth"
 import request from "@/utils/request"
+import { resolveFileUrl, stripFileUrl } from "@/utils/fileUrl"
 import { useI18n } from "vue-i18n"
 const { t } = useI18n()
 
@@ -132,7 +132,6 @@ const number = ref(0)
 const uploadList = ref([])
 const dialogImageUrl = ref("")
 const dialogVisible = ref(false)
-const baseUrl = import.meta.env.VITE_APP_BASE_API
 const uploadImgUrl = ref(import.meta.env.VITE_APP_BASE_API + "/common/upload") // 上传的图片服务器地址
 const headers = ref({ Authorization: "Bearer " + getToken() })
 const fileList = ref([])
@@ -176,7 +175,7 @@ async function uploadPastedFile(file) {
     })
 
     if (res.code === 200) {
-      uploadList.value.push({ name: res.fileName, url: res.fileName })
+      uploadList.value.push({ name: res.fileName, url: resolveFileUrl(res.fileName) })
       uploadedSuccessfully()
     } else {
       number.value--
@@ -229,11 +228,7 @@ watch(
       // 然后将数组转为对象数组
       fileList.value = list.map(item => {
         if (typeof item === "string") {
-          if (item.indexOf(baseUrl) === -1 && !isExternal(item)) {
-            item = { name: baseUrl + item, url: baseUrl + item }
-          } else {
-            item = { name: item, url: item }
-          }
+          item = { name: resolveFileUrl(item), url: resolveFileUrl(item) }
         }
         return item
       })
@@ -342,7 +337,7 @@ function listToString(list, separator) {
   separator = separator || ","
   for (let i in list) {
     if (undefined !== list[i].url && list[i].url.indexOf("blob:") !== 0) {
-      strs += list[i].url.replace(baseUrl, "") + separator
+      strs += stripFileUrl(list[i].url) + separator
     }
   }
   return strs != "" ? strs.substr(0, strs.length - 1) : ""

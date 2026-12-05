@@ -16,6 +16,7 @@
         <div class="btns">
           <el-button class="btn" @click="handleSearch">筛选</el-button>
         </div>
+
         <el-form-item label="">
           <el-input v-model="wpsNo" disabled placeholder="选择结果项" />
         </el-form-item>
@@ -32,6 +33,7 @@
             :teleported="true"
             placement="bottom-start"
             :fit-input-width="false"
+            :max-collapse-tags="2"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
             multiple
@@ -41,11 +43,13 @@
             collapse-tags-tooltip
             tag-tooltip
             placeholder="母材类别"
+            :key="selectAliveKey.baseMaterial"
+            @visible-change="visible => handleSelectVisible(visible, 'baseMaterial')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.baseMaterial.includes(item.value)"
+                  :model-value="isOptionChecked(form.baseMaterial, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -60,6 +64,7 @@
             :teleported="true"
             placement="bottom-start"
             :fit-input-width="false"
+            :max-collapse-tags="3"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
             multiple
@@ -70,11 +75,13 @@
             tag-tooltip
 
             placeholder="焊接方法"
+            :key="selectAliveKey.weldProcess"
+            @visible-change="visible => handleSelectVisible(visible, 'weldProcess')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.weldProcess.includes(item.value)"
+                  :model-value="isOptionChecked(form.weldProcess, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -88,6 +95,7 @@
             :options="formOptions.fillerMetal"
             :teleported="true"
             placement="bottom-start"
+            :max-collapse-tags="2"
             :fit-input-width="false"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
@@ -97,11 +105,13 @@
             collapse-tags
             collapse-tags-tooltip
             placeholder="填充金属"
+            :key="selectAliveKey.fillerMetal"
+            @visible-change="visible => handleSelectVisible(visible, 'fillerMetal')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.fillerMetal.includes(item.value)"
+                  :model-value="isOptionChecked(form.fillerMetal, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -121,17 +131,19 @@
             :fit-input-width="false"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
-            multiple
+
             filterable
             clearable
             collapse-tags
             collapse-tags-tooltip
             placeholder="母材厚度"
+            :key="selectAliveKey.baseMaterialThickness"
+            @visible-change="visible => handleSelectVisible(visible, 'baseMaterialThickness')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.baseMaterialThickness.includes(item.value)"
+                  :model-value="isOptionChecked(form.baseMaterialThickness, item.value)"
                   class="my-checkbox"
                 />
                 <span class="option-label">{{ item.label }}</span>
@@ -148,17 +160,19 @@
             :fit-input-width="false"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
-            multiple
+
             filterable
             clearable
             collapse-tags
             collapse-tags-tooltip
             placeholder="焊缝金属厚度"
+            :key="selectAliveKey.weldMetalThickness"
+            @visible-change="visible => handleSelectVisible(visible, 'weldMetalThickness')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.weldMetalThickness.includes(item.value)"
+                  :model-value="isOptionChecked(form.weldMetalThickness, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -181,11 +195,13 @@
             collapse-tags
             collapse-tags-tooltip
             placeholder="冲击"
+            :key="selectAliveKey.impact"
+            @visible-change="visible => handleSelectVisible(visible, 'impact')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.impact.includes(item.value)"
+                  :model-value="isOptionChecked(form.impact, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -202,17 +218,19 @@
             :fit-input-width="false"
             scrollbar-always-on
             popper-class="x-scroll-select-v2-popper"
-            multiple
+
             filterable
             clearable
             collapse-tags
             collapse-tags-tooltip
             placeholder="焊后热处理"
+            :key="selectAliveKey.heatTreatment"
+            @visible-change="visible => handleSelectVisible(visible, 'heatTreatment')"
           >
             <template #default="{ item }">
               <div class="option-item">
                 <el-checkbox
-                  :model-value="form.heatTreatment.includes(item.value)"
+                  :model-value="isOptionChecked(form.heatTreatment, item.value)"
                   class="my-checkbox"
                 />
                 <span>{{ item.label }}</span>
@@ -236,8 +254,8 @@
         <template #wpsNo="{ row }">
           <div style="display: flex; align-items: center">
             <ImagePreview
-              v-if="row.imageUrl"
-              :src="row.imageUrl"
+              v-if="row.imgPath"
+              :src="row.imgPath"
               width="18px"
               height="18px"
               class="wps-preview-trigger"
@@ -269,7 +287,7 @@
 
 <script setup name="Wps">
 import { ElMessage, ElMessageBox } from "element-plus"
-import { nextTick, reactive, ref, onMounted, watch } from "vue"
+import { nextTick, reactive, ref, watch } from "vue"
 import CustomTableE from "@/components/CustomTableE/index.vue"
 import { getWpsList, getWpsOptions, GYHJXM013_G33_get } from "@/api/GYHJXM013/index.js"
 import { countExpandedHfNo } from "../NodeList/utils/expandHfNo.js"
@@ -317,6 +335,39 @@ function getFormattedWpsNo(row = {}) {
   if (!rawWpsNo || !revisionNo) return rawWpsNo
 
   return `${rawWpsNo}/${revisionNo}`
+}
+
+function splitCompareTokens(value) {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item ?? "").trim()).filter(Boolean)
+  }
+
+  return String(value ?? "")
+    .split(/[,，+]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+function normalizeWeldProcessForJoint(value) {
+  return splitCompareTokens(value)
+}
+
+/** 填入接头时使用 weldProcessCompare 作为父页焊接方法 */
+function buildWpsRowForJoint(row) {
+  if (!row) return null
+
+  const rowList = JSON.parse(JSON.stringify(row))
+  const compareWeldProcess = row.weldProcessCompare ?? row.weldProcess
+  rowList.weldProcess = normalizeWeldProcessForJoint(compareWeldProcess)
+  return rowList
+}
+
+function applyWpsChoice(row) {
+  const rowList = buildWpsRowForJoint(row)
+  selectedWpsRow.value = rowList
+  wpsNo.value = getFormattedWpsNo(rowList)
+  saveCurrentWpsSelection(rowList)
+  handleFillToJoint()
 }
 
 function getPanelRowMatchKey(rowData = props.panelRowData) {
@@ -391,68 +442,26 @@ function findWpsRowByNodeWpsNo(nodeWpsNo = "") {
 }
 
 async function restoreCurrentWpsSelection() {
-  // 当前接头用“接头编号 + 序号”做本地存储 key，避免不同接头的 WPS 选择互相覆盖。
-  const matchKey = getPanelRowMatchKey()
-  if (!matchKey) {
+  const currentWpsNo = String(wpsNo.value ?? "").trim()
+  if (!currentWpsNo) {
     selectedWpsRow.value = null
     wpsNo.value = ""
-    return
-  }
-
-  const rowAssignedWpsNo = String(props.panelRowData?.wpsNo ?? "").trim()
-  if (rowAssignedWpsNo) {
-    const matchedByAssignment = findWpsRowByNodeWpsNo(rowAssignedWpsNo)
-    selectedWpsRow.value = matchedByAssignment
-    wpsNo.value = matchedByAssignment
-      ? getFormattedWpsNo(matchedByAssignment)
-      : rowAssignedWpsNo
     await nextTick()
-    if (matchedByAssignment && tableData.value.includes(matchedByAssignment)) {
-      customTableRef.value?.setCurrentRow?.(matchedByAssignment)
-    } else {
-      customTableRef.value?.setCurrentRow?.(null)
-    }
-    return
-  }
-
-  // 从 localStorage 中找回当前接头上次选择的 WPS 记录。
-  const storedItem = getStoredWpsSelectList().find(item => item?.key === matchKey)
-  const storedFormattedWpsNo = storedItem?.wpsNo || getFormattedWpsNo(storedItem?.wpsRow)
-  if (!storedFormattedWpsNo) {
-    // 没有缓存记录时清空右侧“选择结果项”和表格当前行高亮。
-    selectedWpsRow.value = null
-    wpsNo.value = ""
     customTableRef.value?.setCurrentRow?.(null)
     return
   }
 
-  // 优先用当前接口返回的 tableData 匹配缓存的 WPS。
-  // 这样列表刷新后会使用最新行数据；如果当前筛选结果里找不到，再回退到缓存中的 wpsRow。
-  const matchedTableRow =
-    // 1. 优先匹配展示格式：wpsNo/revisionNo。
-    tableData.value.find(row => getFormattedWpsNo(row) === storedFormattedWpsNo) ||
-    // 2. 兼容旧缓存或单独保存的 wpsNo。
-    tableData.value.find(
-      row => String(row?.wpsNo ?? "").trim() === String(storedItem?.wpsNo ?? "").trim(),
-    ) ||
-    // 3. 用原始 WPS 编号 + 版本号精确匹配，避免同编号不同版本误选。
-    tableData.value.find(
-      row =>
-        String(row?.wpsNo ?? "").trim() === String(storedItem?.rawWpsNo ?? "").trim() &&
-        String(row?.revisionNo) === String(storedItem?.revisionNo ?? "").trim(),
-    ) ||
-    // 4. 当前筛选列表没有这条数据时，仍保留缓存行，避免用户选择结果丢失。
-    storedItem.wpsRow
-
-  // 恢复内部选中对象和输入框显示值。
-  selectedWpsRow.value = matchedTableRow || null
-  wpsNo.value = getFormattedWpsNo(matchedTableRow) || storedFormattedWpsNo
-
-  // 等表格 DOM 和数据刷新完成后，再恢复表格当前行高亮。
-  await nextTick()
-  if (matchedTableRow && tableData.value.includes(matchedTableRow)) {
-    customTableRef.value?.setCurrentRow?.(matchedTableRow)
+  const matchedTableRow = findWpsRowByNodeWpsNo(currentWpsNo)
+  if (!matchedTableRow) {
+    await nextTick()
+    customTableRef.value?.setCurrentRow?.(null)
+    return
   }
+
+  selectedWpsRow.value = buildWpsRowForJoint(matchedTableRow)
+  wpsNo.value = getFormattedWpsNo(matchedTableRow) || currentWpsNo
+  await nextTick()
+  customTableRef.value?.setCurrentRow?.(matchedTableRow)
 }
 
 const columns = [
@@ -460,28 +469,28 @@ const columns = [
     columnName: "操作",
     columnCode: "operation",
     slot: "operation",
-    columnWidth: 90,
+    columnWidth: 75,
   },
-  { columnName: "WPS编号", columnCode: "wpsNo", slot: "wpsNo", columnWidth: 180 },
-  { columnName: "版本", columnCode: "revisionNo", columnWidth: 90 },
+  { columnName: "WPS编号", columnCode: "wpsNo", slot: "wpsNo", columnWidth: 160 },
+  { columnName: "版本", columnCode: "revisionNo", columnWidth: 75 },
   // { columnName: "工艺评定编号", columnCode: "pqrNo", columnWidth: 170 },
   { columnName: "母材", columnCode: "baseMaterial" },
-  { columnName: "是否冲击", columnCode: "impact" },
+  // { columnName: "是否冲击", columnCode: "impact" },
   {
     columnName: "母材厚度范围",
     columnCode: "baseMaterialThickness",
-    columnWidth: 160,
+    columnWidth: 100,
   },
-  { columnName: "接头类型", columnCode: "jointType", columnWidth: 140 },
-  { columnName: "焊接方法", columnCode: "weldProcess", columnWidth: 150 },
-  { columnName: "填充金属", columnCode: "fillerMetal", columnWidth: 150 },
+  // { columnName: "接头类型", columnCode: "jointType", columnWidth: 140 },
+  { columnName: "焊接方法", columnCode: "weldProcess", columnWidth: 100 },
+  { columnName: "填充金属", columnCode: "fillerMetal", columnWidth: 110 },
   {
     columnName: "焊缝金属厚度",
     columnCode: "weldMetalThickness",
     columnWidth: 90,
   },
-  { columnName: "冲击", columnCode: "impact", columnWidth: 90 },
-  { columnName: "热处理", columnCode: "heatTreatment", columnWidth: 120 },
+  // { columnName: "冲击", columnCode: "impact", columnWidth: 90 },
+  { columnName: "热处理", columnCode: "heatTreatment", columnWidth: 95 },
 ]
 
 function getOptionValues(values) {
@@ -492,24 +501,41 @@ function getOptionValues(values) {
 }
 
 function normalizeFieldValues(value, type) {
-  const normalizeValue = item => {
-    const text = String(item ?? "").trim()
-    if (type == "baseMaterial") {
-      return text.split(" ")[0] || ""
-    }
-    return text
-  }
+  // const normalizeValue = item => {
+  //   const text = String(item ?? "").trim()
+  //   if (type == "baseMaterial") {
+  //     console.log('text1111111111111',text)
+  //     return text.split(",") || []
+  //   }
+  //   return text
+  // }
+  // 先判断value[0]，不存在则为空数组
+  const list = value?.[0]?.split(";") ?? []
+  const mcList = list?.[0]?.split(",") ?? []
+  return mcList.map(item => String(item ?? "").trim()).filter(Boolean)
 
-  if (Array.isArray(value)) {
-    return value.map(normalizeValue).filter(Boolean)
-  }
-  if (typeof value === "string") {
-    return value.split(",").map(normalizeValue).filter(Boolean)
-  }
-  if (value === null || value === undefined || value === "") {
-    return []
-  }
-  return [normalizeValue(value)].filter(Boolean)
+
+
+
+  // return normalizeValue
+
+  // if (Array.isArray(value)) {
+  //   return value.map(normalizeValue).filter(Boolean)
+  // }
+  // if (typeof value === "string") {
+  //   return value.split(",").map(normalizeValue).filter(Boolean)
+  // }
+  // if (value === null || value === undefined || value === "") {
+  //   return []
+  // }
+  // return [normalizeValue(value)].filter(Boolean)
+}
+
+
+function normalizeFieldValuesH(value, type) {
+  console.log(value, type,'value, type,value, type,value, type,value, type,value, type');
+
+
 }
 
 function buildThicknessByCount(count) {
@@ -527,18 +553,67 @@ function syncWeldMetalThicknessFromHfNo() {
   form.weldMetalThickness = buildThicknessByCount(countExpandedHfNo(hfNo))
 }
 
+let panelApplySeq = 0
+let muCaiTask = null
+let muCaiKey = ""
+
 async function applyPanelRowDataToForm() {
+  const seq = ++panelApplySeq
   const rowData = props.panelRowData || {}
   LH.value = String(rowData.LH ?? route.query?.orderNumber ?? "").trim()
-  form.baseMaterial = await getMuCai()
-  form.weldProcess = normalizeFieldValues(rowData.weldProcess)
+  const baseMaterial = await getMuCai()
+  if (seq !== panelApplySeq) return
+  form.baseMaterial = baseMaterial
+  mergeBaseMaterialOptions(baseMaterial)
+  form.weldProcess = rowData.weldProcess
   // syncBaseMaterialThicknessFromCategories()
   // syncWeldMetalThicknessFromHfNo()
   console.log(rowData.baseMaterial);
-  form.baseMaterialThickness = extractTValuesbase(rowData.baseMaterial).t
-  form.weldMetalThickness = extractTValuesbase(rowData.baseMaterial).d
+
+
+
+  form.baseMaterialThickness = setMuHd()
+//   console.log(props.panelRowData.hcMaterial
+// ,'props.panelRowDataprops.panelRowDataprops.panelRowData');
+
+  // extractTValuesbase(rowData.baseMaterial).t
+  form.weldMetalThickness = setJsHd()
+  form.fillerMetal = props.panelRowData.hcMaterial
+  // extractTValuesbase(rowData.baseMaterial).d
   // form.wpsNo = String(rowData.wpsNo ?? "").trim()
   fetchWpsList()
+}
+
+const setMuHd = ()=>{
+   let arr= props.panelRowData?.baseMaterial
+  let list = []
+  if (Array.isArray(arr) && arr.length > 0) {
+    const parts = arr[0].split(';')
+    // 取分号后内容，没有就用整个字符串
+    const target = parts[1]?.trim() || parts[0].trim()
+
+    if (target) {
+      list = [target]
+    }
+  }
+
+  return list[0]
+
+}
+
+const setJsHd = ()=>{
+  let arr= props.panelRowData?.baseMaterial
+  let list = []
+  if (Array.isArray(arr) && arr.length > 0) {
+    const s = arr[0]
+    // 匹配 T= 后面的 x~y
+    const res = s.match(/T=(\d+(?:\.\d+)?(?:~\d+(?:\.\d+)?)?)/)
+    if (res) {
+      list = [res[1]]
+    }
+  }
+
+  return list[0]
 }
 // ... existing code ...
 function extractTValuesbase(arr) {
@@ -597,10 +672,10 @@ function normalizeParams() {
     baseMaterial: getOptionValues(form.baseMaterial).join(","), // 母材类别value，多个逗号拼接
     weldProcess: getOptionValues(form.weldProcess).join(","), // 焊接方法value，多个逗号拼接
     fillerMetal: getOptionValues(form.fillerMetal).join(","), // 填充金属value，多个逗号拼接
-    baseMaterialThickness: getOptionValues(form.baseMaterialThickness).join(","), // 母材厚度value，多个逗号拼接
-    weldMetalThickness: getOptionValues(form.weldMetalThickness).join(","), // 焊缝金属厚度value，多个逗号拼接
-    impact: getOptionValues(form.impact).join(","), // 冲击value，多个逗号拼接
-    heatTreatment: getOptionValues(form.heatTreatment).join(","), // 热处理value，多个逗号拼接
+    baseMaterialThickness: form.baseMaterialThickness, // 母材厚度value，多个逗号拼接
+    weldMetalThickness:form.weldMetalThickness, // 焊缝金属厚度value，多个逗号拼接
+    impact: form.impact, // 冲击value，多个逗号拼接
+    heatTreatment: form.heatTreatment, // 热处理value，多个逗号拼接
     // insulationTemperature: getOptionValues(form.insulationTemperature).join(","), // 保温温度value，多个逗号拼接
   }
 }
@@ -625,6 +700,10 @@ async function fetchWpsList() {
     if (!isClickResetBtn.value) {
       params.hcMaterial = props.panelRowData?.hcMaterial.join(",") || "" // 焊接材料value，多个逗号拼接
     }
+    const str = params.baseMaterial
+    const arr = str.split(';')
+    params.baseMaterial = arr[0]
+
     const res = await getWpsList(params)
     tableData.value = res.data || []
     await restoreCurrentWpsSelection()
@@ -642,47 +721,28 @@ function handleRowClick(row) {
   saveCurrentWpsSelection(row)
 }
 async function setChoice(row) {
-  let weldProcessList = props.panelRowData.weldProcess.join(",")
-  let hcMaterialList = props.panelRowData.hcMaterial.join(",")
-  let type = isSameWeldingMethods(row.weldProcess, weldProcessList)
-  let muCaiType = isSameWeldingMethods(row.hcMaterial, hcMaterialList)
+  const panelWeldProcess = splitCompareTokens(props.panelRowData?.weldProcess)
+  const panelHcMaterial = splitCompareTokens(props.panelRowData?.hcMaterial)
+  const weldProcessMatched = isSameWeldingMethods(
+    row.weldProcessCompare,
+    panelWeldProcess,
+  )
+  const hcMaterialMatched = isSameWeldingMethods(row.hcMaterial, panelHcMaterial)
 
-  if (type == false || muCaiType == false) {
-    let type = await confirmUnknownHfTags()
-    if (type) {
-      selectedWpsRow.value = row || null
-      wpsNo.value = getFormattedWpsNo(row)
-      saveCurrentWpsSelection(row)
-      handleFillToJoint()
-    }
-    // else{
-    //   selectedWpsRow.value = row || null
-    //   wpsNo.value = getFormattedWpsNo(row)
-    //   saveCurrentWpsSelection(row)
-    //   selectedWpsRow.value.weldProcess = weldProcessList
-    //   selectedWpsRow.value.hcMaterial = hcMaterialList
-    //   handleFillToJoint()
-
-    // }
-
-    return
+  if (!weldProcessMatched || !hcMaterialMatched) {
+    const confirmed = await confirmUnknownHfTags()
+    if (!confirmed) return
   }
 
-  selectedWpsRow.value = row || null
-  wpsNo.value = getFormattedWpsNo(row)
-  saveCurrentWpsSelection(row)
-  handleFillToJoint()
+  applyWpsChoice(row)
 }
 
 function isSameWeldingMethods(str1, str2) {
-  // 按逗号分割并去空格
-  const arr1 = str1.split(",").map(s => s.trim())
-  const arr2 = str2.split(",").map(s => s.trim())
+  const arr1 = splitCompareTokens(str1)
+  const arr2 = splitCompareTokens(str2)
 
-  // 长度不同直接不相等
   if (arr1.length !== arr2.length) return false
 
-  // 排序后转字符串比较
   return arr1.sort().join(",") === arr2.sort().join(",")
 }
 
@@ -704,8 +764,9 @@ async function confirmUnknownHfTags() {
 }
 
 function handleFillToJoint() {
+  const rowForJoint = buildWpsRowForJoint(selectedWpsRow.value)
   const selectedWpsNo = String(
-    getFormattedWpsNo(selectedWpsRow.value) || wpsNo.value,
+    getFormattedWpsNo(rowForJoint) || wpsNo.value,
   ).trim()
   if (!selectedWpsNo) {
     ElMessage.warning("请先选中WPS行")
@@ -715,17 +776,11 @@ function handleFillToJoint() {
     ElMessage.warning("未找到当前接头行")
     return
   }
-  let list = {
-    rowId: props.panelRowData.id,
-    targetRow: props.panelRowData,
-    wpsRow: selectedWpsRow.value,
-    wpsNo: selectedWpsNo,
-  }
 
   emits("fill-joint", {
     rowId: props.panelRowData.id,
     targetRow: props.panelRowData,
-    wpsRow: selectedWpsRow.value,
+    wpsRow: rowForJoint,
     wpsNo: selectedWpsNo,
   })
 }
@@ -755,6 +810,35 @@ const formOptions = reactive({
   weldProcess: [], // 焊接方法选项
 })
 
+const selectAliveKey = reactive({
+  baseMaterial: 0,
+  baseMaterialThickness: 0,
+  fillerMetal: 0,
+  heatTreatment: 0,
+  impact: 0,
+  weldMetalThickness: 0,
+  weldProcess: 0,
+})
+
+function isOptionChecked(selected, value) {
+  if (Array.isArray(selected)) return selected.includes(value)
+  if (selected === null || selected === undefined || selected === "") return false
+  return String(selected).includes(String(value ?? ""))
+}
+
+function handleSelectVisible(visible, key) {
+  if (!visible) return
+  if (!formOptions[key]?.length) {
+    getSelectOptions()
+    return
+  }
+  const current = formOptions[key].slice()
+  formOptions[key] = []
+  nextTick(() => {
+    formOptions[key] = current
+  })
+}
+
 function normalizeSelectOptions(values) {
   if (!Array.isArray(values)) {
     return []
@@ -769,30 +853,65 @@ function normalizeSelectOptions(values) {
     }))
 }
 
+function extractMaterialClassList(payload) {
+  let source = Array.isArray(payload)
+    ? payload
+    : payload?.baseMaterial ?? payload?.list ?? payload?.rows ?? payload?.records
+  if (!Array.isArray(source) && payload && typeof payload === "object") {
+    source = Object.values(payload).find(value => Array.isArray(value))
+  }
+  const list = Array.isArray(source) ? source : []
+  return [
+    ...new Set(
+      list
+        .map(item => {
+          if (item == null) return ""
+          if (typeof item === "string" || typeof item === "number") return String(item).trim()
+          return String(
+            item.materialClass ?? item.grade ?? item.baseMaterial ?? item.label ?? item.value ?? "",
+          ).trim()
+        })
+        .filter(Boolean),
+    ),
+  ]
+}
+
+function mergeBaseMaterialOptions(values) {
+  const selected = (Array.isArray(values) ? values : [])
+    .map(value => String(value ?? "").trim())
+    .filter(Boolean)
+  if (!selected.length) return
+  const optionValues = new Set(formOptions.baseMaterial.map(item => String(item.value)))
+  const extra = selected
+    .filter(value => !optionValues.has(value))
+    .map(value => ({ label: value, value }))
+  if (!extra.length) return
+  formOptions.baseMaterial = [...extra, ...formOptions.baseMaterial]
+}
+
 function normalizeSelectOptionsMc(values) {
   if (!Array.isArray(values)) {
     return []
   }
 
   return values.map(value => ({
-      label: value.grade,
-      value:value.groupNo,
-    }))
+    label: value,
+    value,
+  }))
 }
 
 
-// 获取下拉选项
+// 获取下拉选项。没有令号或请求失败时保留已有选项，避免切走再回来下拉被清空。
 async function getSelectOptions() {
-  if (!LH.value) {
-    Object.keys(formOptions).forEach(key => {
-      formOptions[key] = []
-    })
-    return
-  }
+  const currentLH = String(
+    props.panelRowData?.LH ?? route.query?.orderNumber ?? LH.value ?? "",
+  ).trim()
+  if (!currentLH) return
+  LH.value = currentLH
 
   try {
     const res = await getWpsOptions({
-      LH: LH.value,
+      LH: currentLH,
     })
     const data = res?.data || {}
 
@@ -812,34 +931,48 @@ async function getSelectOptions() {
     ]
     formOptions.weldMetalThickness = normalizeSelectOptions(data.weldMetalThickness)
     formOptions.weldProcess = normalizeSelectOptions(data.weldProcess)
+    mergeBaseMaterialOptions(form.baseMaterial)
   } catch (error) {
     console.error("Error fetching WPS select options:", error)
-    Object.keys(formOptions).forEach(key => {
-      formOptions[key] = []
-    })
   }
 }
 
 const getMuCai = async () => {
   const rowData = props.panelRowData || {}
-  let params = {
-    LH: LH.value,
-    mucai: normalizeFieldValues(rowData.baseMaterial, "baseMaterial"),
+  const mucai = normalizeFieldValues(rowData.baseMaterial, "baseMaterial")
+  if (!mucai.length) {
+    return []
   }
-  let res = await GYHJXM013_G33_get(params)
-  const materialClassArr = res.data.map(item => item.materialClass || item.baseMaterial)
-  console.log(
-    res.data,
-    "111111111111111111111111111111111111111111111111111111111111111",
-    materialClassArr,
-  )
-  return materialClassArr
+
+  const requestKey = JSON.stringify({ LH: LH.value, mucai })
+  if (muCaiTask && muCaiKey === requestKey) return muCaiTask
+
+  muCaiKey = requestKey
+  const task = (async () => {
+    try {
+      const res = await GYHJXM013_G33_get({
+        LH: LH.value,
+        mucai,
+      })
+      return extractMaterialClassList(res?.data)
+    } catch (error) {
+      console.error("Error fetching material class:", error)
+      return []
+    } finally {
+      if (muCaiTask === task) muCaiTask = null
+    }
+  })()
+  muCaiTask = task
+  return muCaiTask
 }
 
-onMounted(() => {
-  applyPanelRowDataToForm()
-  getSelectOptions()
-})
+watch(
+  () => getPanelRowMatchKey(props.panelRowData),
+  () => {
+    wpsNo.value = ""
+    selectedWpsRow.value = null
+  },
+)
 
 watch(
   () => props.panelRowData,
@@ -848,7 +981,7 @@ watch(
     applyPanelRowDataToForm()
     getSelectOptions()
   },
-  { deep: true },
+  { deep: true, immediate: true },
 )
 
 // watch(
@@ -1028,67 +1161,11 @@ watch(
 
 .x-scroll-select-v2-popper.el-select-dropdown,
 .x-scroll-select-v2-popper .el-select-dropdown {
-  // width: max-content !important;
-  min-width: 100% !important;
-}
-
-// .x-scroll-select-v2-popper,
-// .x-scroll-select-v2-popper.el-select-dropdown,
-// .x-scroll-select-v2-popper .el-select-dropdown {
-//   overflow-x: auto !important;
-// }
-
-.x-scroll-select-v2-popper .el-select-dropdown__wrap,
-.x-scroll-select-v2-popper.el-select-dropdown .el-select-dropdown__wrap {
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-}
-
-.x-scroll-select-v2-popper .el-select-dropdown__list,
-.x-scroll-select-v2-popper .el-select-dropdown__list.el-vl__window,
-.x-scroll-select-v2-popper.el-select-dropdown .el-select-dropdown__list,
-.x-scroll-select-v2-popper.el-select-dropdown .el-select-dropdown__list.el-vl__window {
-  min-width: max-content !important;
-}
-
-.x-scroll-select-v2-popper .el-vl__window,
-.x-scroll-select-v2-popper.el-select-dropdown .el-vl__window {
-  overflow-x: auto !important;
-  overflow-y: auto !important;
-  scrollbar-width: thin !important;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: #c1c1c1;
-    border-radius: 3px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background-color: #f5f5f5;
-  }
-}
-
-// .x-scroll-select-v2-popper .el-vl__window::-webkit-scrollbar,
-// .x-scroll-select-v2-popper.el-select-dropdown .el-vl__window::-webkit-scrollbar {
-//   display: block !important;
-//   height: 8px !important;
-//   width: 8px !important;
-// }
-
-.x-scroll-select-v2-popper .el-vl__window > div,
-.x-scroll-select-v2-popper.el-select-dropdown .el-vl__window > div {
-  width: max-content !important;
   min-width: 100% !important;
 }
 
 .x-scroll-select-v2-popper .el-select-dropdown__item,
 .x-scroll-select-v2-popper.el-select-dropdown .el-select-dropdown__item {
-  width: max-content !important;
-  min-width: 100% !important;
   overflow: visible !important;
   text-overflow: clip !important;
   white-space: nowrap !important;

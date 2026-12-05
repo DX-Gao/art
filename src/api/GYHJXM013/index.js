@@ -200,12 +200,12 @@ export function getQuotaComputeOptions(params = {}) {
 }
 
 // get quota list
-export function getQuotaList(params = {}) {
+export function getQuotaList(data = {}) {
   return request({
-    url: "/project/processList/GYHJXM013_G20_get",
-    method: "get",
-    params,
-    mock,
+    url: "/project/processList/GYHJXM013_G20_post",
+    method: "post",
+    data,
+    // mock,
   })
 }
 
@@ -216,6 +216,15 @@ export function getQuotaResultList(params = {}) {
     method: "get",
     params,
     mock,
+  })
+}
+
+export function GYHJXM013_G22_get(params = {}) {
+  return request({
+    url: "/project/processList/GYHJXM013_G22_get",
+    method: "get",
+    params,
+    // mock,
   })
 }
 
@@ -324,6 +333,15 @@ export function GYHJXM013_G34_get(params) {
   })
 }
 
+export function GYHJXM013_G35_post(data) {
+  return request({
+    url: "/project/processList/GYHJXM013_G35_post",
+    method: "post",
+    data,
+    // mock,
+  })
+}
+
 // 获取节点细节图
 export function GYHJXM013_G32_post(data) {
   return request({
@@ -334,8 +352,6 @@ export function GYHJXM013_G32_post(data) {
   })
 }
 
-
-
 // columns(table列)
 export function columnsList(data) {
   return request({
@@ -344,8 +360,6 @@ export function columnsList(data) {
     data,
   })
 }
-
-
 
 // get hfNo undetermined items
 export function getHfAllTags(params) {
@@ -357,8 +371,6 @@ export function getHfAllTags(params) {
   })
 }
 
-
-
 // get hfNo undetermined items
 export function GYHJXM013_G17_get(params) {
   return request({
@@ -369,8 +381,6 @@ export function GYHJXM013_G17_get(params) {
   })
 }
 
-
-
 export function GYHJXM013_G18_get(params) {
   return request({
     url: "/project/processList/GYHJXM013_G18_get",
@@ -379,7 +389,6 @@ export function GYHJXM013_G18_get(params) {
     mock,
   })
 }
-
 
 export function GYHJXM013_G19_get(params) {
   return request({
@@ -390,12 +399,50 @@ export function GYHJXM013_G19_get(params) {
   })
 }
 
-
-
 export function GYHJXM013_G33_get(data) {
   return request({
     url: "/project/processList/GYHJXM013_G33_get",
     method: "post",
     data,
+    headers: {
+      repeatSubmit: false,
+    },
+  })
+}
+
+export function GYHJXM013_G36_post(data) {
+  return request({
+    url: "/project/processList/GYHJXM013_G36_post",
+    method: "post",
+    data,
+  })
+}
+
+// 删除待选焊缝编号
+export function GYHJXM013_G37_post(data) {
+  return request({
+    url: "/project/processList/GYHJXM013_G37_post",
+    method: "post",
+    data,
+  })
+}
+
+// 按项目令号导出节点清单 Excel 文件流。
+export function GYHJXM013_G40_post(data) {
+  return request({
+    url: "/project/processList/GYHJXM013_G40_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 按项目令号导出美标节点清单 Excel 文件流。
+export function GYHJXM013_G41_post(data) {
+  return request({
+    url: "/project/processList/GYHJXM013_G41_post",
+    method: "post",
+    data,
+    responseType: "blob",
   })
 }

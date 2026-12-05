@@ -160,27 +160,52 @@
                 <!-- B-3区：简化表单（-M/-A类型）或完整表单 -->
                 <template v-if="isSimpleMethod(method.weldMethod)">
                   <!-- 简化表单：试件位置 + 焊接工艺操作要素 -->
-                  <el-col :span="24">
+                  <el-col :span="24" class="test-position-col">
                     <el-form-item
+                      class="test-position-item"
                       label="试件位置"
                       :prop="`weldMethodList.${index}.testPosition`"
                     >
-                      <el-select
-                        v-model="method.testPosition"
-                        filterable
-                        allow-create
-                        default-first-option
-                        multiple
-                        placeholder="请选择试件位置（可多选）"
-                        style="width: 100%"
-                      >
-                        <el-option
-                          v-for="item in specimenPositionList"
-                          :key="item"
-                          :label="item"
-                          :value="item"
+                      <div class="position-with-backing">
+                        <el-select
+                          v-if="method.backing"
+                          v-model="method.testPosition"
+                          filterable
+                          allow-create
+                          default-first-option
+                          multiple
+                          placeholder="请选择试件位置（可多选）"
+                        >
+                          <el-option
+                            v-for="item in specimenPositionLists2"
+                            :key="item"
+                            :label="item"
+                            :value="item"
+                          />
+                        </el-select>
+
+                        <el-select
+                          v-if="method.backing == false"
+                          v-model="method.testPosition"
+                          filterable
+                          allow-create
+                          default-first-option
+                          multiple
+                          placeholder="请选择试件位置（可多选）"
+                        >
+                          <el-option
+                            v-for="item in specimenPositionLists1"
+                            :key="item"
+                            :label="item"
+                            :value="item"
+                          />
+                        </el-select>
+                        <el-checkbox
+                          v-model="method.backing"
+                          label="衬垫"
+                          @change="setBack(method.backing, index)"
                         />
-                      </el-select>
+                      </div>
                     </el-form-item>
                   </el-col>
 
@@ -285,95 +310,84 @@
                   </el-col>
 
                   <!-- 试件位置 -->
-                  <el-col :span="24">
-                    <el-row>
-                      <el-col :span="18">
-                        <el-form-item
-                          label="试件位置"
-                          :prop="`weldingMethods.${index}.testPosition`"
+                  <el-col :span="24" class="test-position-col">
+                    <el-form-item
+                      class="test-position-item"
+                      label="试件位置"
+                      :prop="`weldingMethods.${index}.testPosition`"
+                    >
+                      <div class="position-with-backing">
+                        <el-select
+                          v-if="method.backing"
+                          v-model="method.testPosition"
+                          filterable
+                          allow-create
+                          default-first-option
+                          multiple
+                          placeholder="请选择试件位置（可多选）"
                         >
-                          <el-select
-                            v-if="method.backing"
-                            v-model="method.testPosition"
-                            filterable
-                            allow-create
-                            default-first-option
-                            multiple
-                            placeholder="请选择试件位置（可多选）"
-                          >
-                            <el-option
-                              v-for="item in specimenPositionLists2"
-                              :key="item"
-                              :label="item"
-                              :value="item"
-                            />
-                          </el-select>
+                          <el-option
+                            v-for="item in specimenPositionLists2"
+                            :key="item"
+                            :label="item"
+                            :value="item"
+                          />
+                        </el-select>
 
-                          <el-select
-                            v-if="method.backing==false"
-                            v-model="method.testPosition"
-                            filterable
-                            allow-create
-                            default-first-option
-                            multiple
-                            placeholder="请选择试件位置（可多选）"
-                          >
-                            <el-option
-                              v-for="item in specimenPositionLists1"
-                              :key="item"
-                              :label="item"
-                              :value="item"
-                            />
-                          </el-select>
-                        </el-form-item>
-                      </el-col>
-                      <el-col :span="6">
-
-                        <!-- TODO 待完善 -->
-                        <el-form-item
-                          label=""
-                          label-width="10"
-                          :prop="`weldingMethods.${index}.testPosition`"
+                        <el-select
+                          v-if="method.backing == false"
+                          v-model="method.testPosition"
+                          filterable
+                          allow-create
+                          default-first-option
+                          multiple
+                          placeholder="请选择试件位置（可多选）"
                         >
-                          <el-checkbox v-model="method.backing" label="衬垫" @change="setBack(method.backing,index)"/> </el-form-item
-                        >
-                      </el-col>
-                    </el-row>
+                          <el-option
+                            v-for="item in specimenPositionLists1"
+                            :key="item"
+                            :label="item"
+                            :value="item"
+                          />
+                        </el-select>
+                        <el-checkbox
+                          v-model="method.backing"
+                          label="衬垫"
+                          @change="setBack(method.backing, index)"
+                        />
+                      </div>
+                    </el-form-item>
                   </el-col>
 
                   <!-- 接头金属厚度 -->
-                  <el-col :span="24">
-                    <el-row>
-                      <el-col :span="12">
-                        <el-form-item
-                          label="接头金属厚度（T）"
-                          :prop="`weldingMethods.${index}.weldMetalThickness`"
-                        >
-                          <el-input
-                            v-model="method.weldMetalThickness"
-                            style="width: 100%"
-                          />
-                        </el-form-item>
-                      </el-col>
-                      <el-col :span="12">
-                        <el-form-item
-                          label="外径（D）"
-                          :prop="`weldingMethods.${index}.outerDiameter`"
-                        >
-                          <el-input v-model="method.outerDiameter" style="width: 100%" />
-                        </el-form-item>
-                      </el-col>
-                    </el-row>
+                  <el-col :span="12">
+                    <el-form-item
+                      label="接头金属厚度（T）"
+                      :prop="`weldingMethods.${index}.weldMetalThickness`"
+                    >
+                      <el-input
+                        v-model="method.weldMetalThickness"
+                        style="width: 100%"
+                      />
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="12">
+                    <el-form-item
+                      label="外径（D）"
+                      :prop="`weldingMethods.${index}.outerDiameter`"
+                    >
+                      <el-input v-model="method.outerDiameter" style="width: 100%" />
+                    </el-form-item>
                   </el-col>
 
                   <!-- 填充金属类别代号（多选） -->
                   <el-col :span="24">
                     <el-form-item
                       label="填充金属类别代号"
-                      :prop="`weldingMethods.${index}.fillerMetalCategoryCode`"
+                      :prop="`weldingMethods.${index}.fillerMetalCategory`"
                     >
                       <el-select
-                        v-model="method.fillerMetalCategoryCode"
+                        v-model="method.fillerMetalCategory"
                         filterable
                         allow-create
                         default-first-option
@@ -583,7 +597,7 @@ const weldchange = newValue => {
         backing:false,
         outerDiameter: null,
         weldMetalThickness: null,
-        fillerMetalCategoryCode: [],
+        fillerMetalCategory: [],
         testPosition: [],
         weldProcessOperationElement: [],
       }
@@ -664,10 +678,10 @@ const tableColumns = ref([
     prop: "outerDiameter",
   },
   {
-    columnCode: "fillerMetalCategoryCode",
+    columnCode: "fillerMetalCategory",
     columnName: "填充金属类别代号",
     columnWidth: 200,
-    prop: "fillerMetalCategoryCode",
+    prop: "fillerMetalCategory",
   },
   {
     columnCode: "weldProcessOperationElement",
@@ -702,12 +716,12 @@ async function TestG03get(row) {
             : []
 
         // 填充金属类别代号：逗号分隔字符串转数组
-        method.fillerMetalCategoryCode =
-          typeof method.fillerMetalCategoryCode === "string" &&
-          method.fillerMetalCategoryCode
-            ? method.fillerMetalCategoryCode.split(",").filter(Boolean)
-            : Array.isArray(method.fillerMetalCategoryCode)
-            ? method.fillerMetalCategoryCode
+        method.fillerMetalCategory =
+          typeof method.fillerMetalCategory === "string" &&
+          method.fillerMetalCategory
+            ? method.fillerMetalCategory.split(",").filter(Boolean)
+            : Array.isArray(method.fillerMetalCategory)
+            ? method.fillerMetalCategory
             : []
 
         // 试件位置：斜杠分隔字符串转数组
@@ -778,9 +792,9 @@ function buildExaminationItem(payload) {
       [method.weldMetalThickness, method.outerDiameter]
         .filter(value => value != null && value !== "")
         .join("/"),
-      Array.isArray(method.fillerMetalCategoryCode)
-        ? method.fillerMetalCategoryCode.join(",")
-        : method.fillerMetalCategoryCode || "",
+      Array.isArray(method.fillerMetalCategory)
+        ? method.fillerMetalCategory.join(",")
+        : method.fillerMetalCategory || "",
       Array.isArray(method.weldProcessOperationElement)
         ? method.weldProcessOperationElement.join("/")
         : method.weldProcessOperationElement || "",
@@ -837,8 +851,8 @@ async function submitForm() {
         metalMaterialCode: Array.isArray(method.metalMaterialCode)
           ? method.metalMaterialCode.join(",")
           : "",
-        fillerMetalCategoryCode: Array.isArray(method.fillerMetalCategoryCode)
-          ? method.fillerMetalCategoryCode.join(",")
+        fillerMetalCategory: Array.isArray(method.fillerMetalCategory)
+          ? method.fillerMetalCategory.join(",")
           : "",
         testPosition: Array.isArray(method.testPosition)
           ? method.testPosition.join("/")
@@ -918,13 +932,13 @@ async function loadTsgClassification() {
   basematerialTypeList.value = resmc.data ?? []
   connectionTypeList.value = resjt.data ?? []
   weldingMethodList.value = resWelding.data || []
-  metalmaterialCodeList.value = res.data.fieldData?.["金属材料代号"] ?? []
+  metalmaterialCodeList.value = res.data.fieldData?.["金属材料类别"] ?? []
   specimenPositionList.value = specimenPositionRes.data ?? []
   specimenPositionLists1.value = specimenPositionRes.data ?? []
   specimenPositionLists2.value =  specimenPositionRes.data.map(item => {
     return `${item}(K)`
   })
-  fillermetalcategoryCodeList.value = res.data.fieldData?.["填充金属类别代号"] ?? []
+  fillermetalcategoryCodeList.value = res.data.fieldData?.["填充金属类别"] ?? []
 }
 
 /**
@@ -986,6 +1000,63 @@ const getColumns = async () => {
 // 表单项标签禁用指针事件
 :deep(.el-form-item__label) {
   pointer-events: none;
+}
+
+.test-position-col {
+  overflow: visible !important;
+  height: auto !important;
+  max-width: 100% !important;
+  flex: 0 0 100% !important;
+}
+
+:deep(.test-position-item) {
+  align-items: flex-start;
+  height: auto !important;
+  overflow: visible !important;
+  margin-bottom: 18px;
+
+  .el-form-item__content {
+    height: auto !important;
+    min-height: 32px;
+    line-height: normal !important;
+    overflow: visible !important;
+    align-items: flex-start;
+  }
+
+  .el-select {
+    height: auto !important;
+  }
+
+  .el-select__wrapper {
+    height: auto !important;
+    min-height: 32px !important;
+    flex-wrap: wrap !important;
+  }
+}
+
+.position-with-backing {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  height: auto;
+
+  :deep(.el-select) {
+    flex: 1;
+    min-width: 0;
+    height: auto !important;
+  }
+
+  :deep(.el-select__wrapper) {
+    height: auto !important;
+    min-height: 32px !important;
+    flex-wrap: wrap !important;
+  }
+
+  :deep(.el-checkbox) {
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
 }
 
 // 顶部工具栏样式
@@ -1156,6 +1227,10 @@ const getColumns = async () => {
   display: flex;
   flex-direction: column;
   border-radius: 10px;
+
+  :deep(.el-row) {
+    align-items: flex-start;
+  }
 }
 
 // 标题样式

@@ -42,7 +42,7 @@
         v-for="(file, index) in fileList"
       >
         <el-link
-          :href="`${baseUrl}${file.url}`"
+          :href="resolveFileUrl(file.url)"
           :underline="false"
           target="_blank"
         >
@@ -64,6 +64,7 @@
 
 <script setup>
 import { getToken } from "@/utils/auth";
+import { resolveFileUrl } from "@/utils/fileUrl";
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();

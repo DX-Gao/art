@@ -226,6 +226,7 @@ async function handleNodeClick(data, node) {
   wpsInfo.value = {}
   const res = await WPS_G02_get({
     wpsId: data.wpsId,
+    type: data.wpsType
   })
   if (res.code == 200) {
     wpsInfo.value = res.data || {}

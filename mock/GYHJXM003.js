@@ -887,10 +887,11 @@ export default [
         msg: "成功",
         data: hfNoList.map(hfNo => ({
           workOrderNo: null,
-          message: "工单生成失败：焊接工艺明细中的焊材与WPS标准不匹配",
+          message: "批准下发成功",
           weldTaskCount: null,
           ndtTaskCount: null,
           originalHfNo: hfNo,
+          revStatus: "0.4",
         })),
       }
     },
@@ -2298,6 +2299,7 @@ export default [
     response: ({ query }) => {
       const computeType = String(query?.computeType ?? "").trim()
       const methodType = String(query?.methodType ?? "").trim()
+      const hfNo = String(query?.hfNo ?? "").trim()
 
       if (!computeType) {
         return {
@@ -2324,14 +2326,14 @@ export default [
         7: "/src/assets/node/17.jpeg",
         8: "/src/assets/node/18.jpeg",
       }
-
-      const imageUrl =
-        computeType === "5"
-          ? dTypeImageMap[methodType] ||
-            imageMap[computeType] ||
-            "/src/assets/node/image.png"
-          : imageMap[computeType] || "/src/assets/node/image.png"
-
+       //----------PY  这个应该后端传值--begin ----------------------------
+      // const imageUrl =
+      //   computeType === "5"
+      //     ? dTypeImageMap[methodType] ||
+      //       imageMap[computeType] ||
+      //       "/src/assets/node/image.png"
+      //     : imageMap[computeType] || "/src/assets/node/image.png"
+       //----------PY  这个应该后端传值--end ----------------------------
       return {
         code: 200,
         msg: "操作成功",

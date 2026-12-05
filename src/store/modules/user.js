@@ -15,6 +15,7 @@ const useUserStore = defineStore(
       roles: [],
       permissions: [],
       companyId: '',
+       rolesList:'',
       deptId:"",
     }),
     actions: {
@@ -57,6 +58,7 @@ const useUserStore = defineStore(
             this.avatar = avatar,
             this.deptId = user.dept.deptId
             this.companyId = user.companyId
+            this.rolesList = JSON.stringify(user.roles)
             sessionStorage.setItem('companyId', user.companyId),
             resolve(res)
           }).catch(error => {
@@ -72,6 +74,10 @@ const useUserStore = defineStore(
             this.roles = []
             this.permissions = []
             removeToken()
+            // 系统退出时同步清除操作工登录
+            localStorage.removeItem('HJuserData')
+            localStorage.removeItem('HJSysLoginAccount')
+            localStorage.removeItem('HJSkipWelderAutoLogin')
             resolve()
           }).catch(error => {
             reject(error)

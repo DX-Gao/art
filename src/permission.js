@@ -198,16 +198,15 @@ router.beforeEach((to, from, next) => {
   } else {
     // 其他页面
     if(menuTitle_gy){
-      console.log('111111111111111')
+
       document.title = 'DWS-'+menuTitle_gy;
     }else {
       // 没有标题元数据的默认情况
-      console.log('2222222222222222')
+
       document.title = 'DWS-项目工程';
     }
     // if (to.meta.title) {
     //   // 如果路由有标题元数据，使用"DWS-项目工程"作为前缀
-    //   console.log('设置标题==============>：', to.meta.title);
     //   // useSettingsStore().setTitle(to.meta.title, 'DWS-项目工程');
     // }
 

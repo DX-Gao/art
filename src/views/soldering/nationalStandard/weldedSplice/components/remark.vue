@@ -21,16 +21,41 @@
 import { ref, watch, computed, reactive, toRaw, getCurrentInstance } from 'vue'
 import { ElMessage, ElMessageBox, ElLoading } from "element-plus"
 import {
-  GYHJXM013_G17_get
+  GYHJXM013_G17_get,
+  GYHJXM013_G19_get,
 } from "@/api/GYHJXM013"
 import { useRoute } from "vue-router"
 const route = useRoute()
 const remarkVisible = ref(false)
 const remark = ref('')
 const LH = ref('')
-const open = () => {
+let remarkLoadSeq = 0
+
+function resolveRemarkText(data) {
+  if (data == null) return ""
+  if (typeof data === "string" || typeof data === "number") return String(data).trim()
+  if (typeof data === "object") {
+    return String(data.remark ?? data.remarkText ?? "").trim()
+  }
+  return ""
+}
+
+const open = async () => {
+  const seq = ++remarkLoadSeq
   LH.value = route.query.orderNumber
+  remark.value = ""
   remarkVisible.value = true
+  if (!LH.value) return
+
+  try {
+    const res = await GYHJXM013_G19_get({ LH: LH.value })
+    if (seq !== remarkLoadSeq || !remarkVisible.value) return
+    if (res.code == 200) {
+      remark.value = resolveRemarkText(res.data)
+    }
+  } catch (error) {
+    console.error("加载工艺备注失败:", error)
+  }
 }
 
 const handleSelectUser = async() => {

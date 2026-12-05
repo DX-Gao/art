@@ -61,6 +61,7 @@
           {{ qualificationFullName }}
         </div>
 
+
         <div class="right-content">
           <el-form ref="noticeRef" :model="form" :rules="rules" label-width="140px">
             <el-row>
@@ -151,20 +152,41 @@
                   <!-- 接头型式 -->
                   <el-col :span="24">
                     <el-form-item label="接头型式" :prop="`weldMethodList.${index}.jointType`">
-                      <el-select v-model="method.jointType" clearable filterable allow-create default-first-option placeholder
-                        style="width: 100%">
+                      <div style="width: 100%;display: flex;align-items: center;">
+                        <el-select v-model="method.jointType" clearable filterable allow-create default-first-option placeholder
+                        style="width: 60% !important">
                         <el-option v-for="item in connectionTypeList" :key="item" :label="item" :value="item" />
                       </el-select>
+                       <el-checkbox
+                        class="sfw-checkbox"
+                        :model-value="isSfwChecked(form.weldMethodList[index])"
+                        style="margin-left: 10px;"
+                        @click.stop
+                        @update:model-value="checked => handleSfwChange(index, checked)"
+                      >sFW</el-checkbox>
+                      </div>
                     </el-form-item>
                   </el-col>
+
+                  <!-- <el-col :span="8">
+                    <el-form-item label=" ">
+                      <el-checkbox
+                        class="sfw-checkbox"
+                        :model-value="isSfwChecked(method)"
+                        @update:model-value="checked => handleSfwChange(method, checked)"
+                      >sFW</el-checkbox>
+                    </el-form-item>
+                  </el-col> -->
+
+
 
 
 
                   <!-- 填充金属类别（多选） -->
                   <el-col :span="24">
-                    <el-form-item label="填充金属类别" :prop="`weldingMethods.${index}.fillerMetalCategory`">
+                    <el-form-item label="填充金属组别" :prop="`weldingMethods.${index}.fillerMetalCategory`">
                       <el-select v-model="method.fillerMetalCategory" clearable multiple filterable allow-create
-                        default-first-option placeholder="请选择填充金属类别" style="width: 100%">
+                        default-first-option placeholder="请选择填充金属组别" style="width: 100%">
                         <el-option v-for="item in fillerMetalCategory" :key="item" :label="item" :value="item" />
                       </el-select>
                     </el-form-item>
@@ -394,9 +416,32 @@ const weldchange = newValue => {
         fillerMetalCategory: [],
         testPosition: "",
         weldDetail: [],
+        sFW: false,
       }
     )
   })
+}
+
+function isSfwChecked(method) {
+  const value = method?.sFW
+  return value === true || value === 1 || value === "1" || value === "true" || value === "Y" || value === "on"
+}
+
+function handleSfwChange(index, checked) {
+  const list = form.value.weldMethodList
+  const current = list?.[index]
+  if (!current) return
+  const nextChecked =
+    checked === true ||
+    checked === 1 ||
+    checked === "1" ||
+    checked === "true" ||
+    checked === "Y" ||
+    checked === "on"
+  list[index] = {
+    ...current,
+    sFW: nextChecked,
+  }
 }
 
 // ==================== 下拉选项数据 ====================
@@ -525,6 +570,7 @@ async function TestG03get(row) {
             : Array.isArray(method.weldDetail)
               ? method.weldDetail
               : []
+        method.sFW = isSfwChecked(method)
 
         // 母材组别
         // method.baseMetalGroup =
@@ -591,7 +637,8 @@ function buildExaminationItem(payload) {
         ? method.weldDetail.join(",")
         : method.weldDetail || "",
     ].filter(Boolean)
-    return parts.join("-")
+    const itemName = parts.join("-")
+    return isSfwChecked(method) && itemName ? `${itemName}-sFW` : itemName
   })
 
   // 更新表单中的考试项名称
@@ -650,6 +697,7 @@ async function submitForm() {
           ? method.fillerMetalCategory.join(",")
           : "",
         weldDetail: Array.isArray(method.weldDetail) ? method.weldDetail.join(",") : "",
+        sFW: Boolean(isSfwChecked(method)),
       })),
     }
 
@@ -767,6 +815,10 @@ const getColumns = async () => {
 // 表单项标签禁用指针事件
 :deep(.el-form-item__label) {
   pointer-events: none;
+}
+
+:deep(.sfw-checkbox) {
+  pointer-events: auto;
 }
 
 // 顶部工具栏样式

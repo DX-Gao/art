@@ -210,7 +210,6 @@
                     @keydown="courierNumberEnterDown"
                     @keyup="courierNumberEnterUp"
                     @blur="handleUsernameBlur"
-                    @change="handleUsernameBlur"
                     :placeholder="t('login.usernameInput')"
                   >
                     <!-- <template #prefix>
@@ -271,7 +270,7 @@
                   <el-select
                     v-model="loginForm.roleId"
                     :placeholder="t('login.roleChoose')"
-                    @click="handleRoleSelectClick"
+
                     :disabled="!loginForm.username || loginForm.username === 'admin'"
                   >
                     <!-- <template #prefix>
@@ -365,7 +364,7 @@ import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import request from "@/utils/request"
 import { getRouters } from "@/api/menu"
-import { parseTopMenusFromRouters } from "@/utils/topMenu"
+import { extractRouterList, parseTopMenusFromRouters } from "@/utils/topMenu"
 import { getToken } from "@/utils/auth"
 import usePermissionStore from "@/store/modules/permission"
 import useAppStore from "@/store/modules/app"
@@ -417,9 +416,9 @@ const loginStatus = ref("2")
 
 // 公司信息相关变量
 const companyInfo = ref({
-  companyName: "数邦科技",
-  companyNameEn: "ValueDatas",
-  companyLogo: "",
+  companyName: "苏州利玛特能源装备有限公司",
+  companyNameEn: "Suzhou Lmart Energy Equipment Co., Ltd.",
+  companyLogo: new URL('@/assets/logo/lmt.png', import.meta.url).href,
 })
 
 const currentLang = ref(
@@ -438,8 +437,8 @@ async function getCompanyInfo() {
 
       // 更新公司信息
       companyInfo.value = {
-        companyName: res.data.companyName || "数邦科技",
-        companyNameEn: res.data.companyEn || "ValueDatas",
+        companyName: res.data.companyName || "苏州利玛特能源装备有限公司",
+        companyNameEn: res.data.companyEn || "Suzhou Lmart Energy Equipment Co., Ltd.",
         companyLogo: res.data.logoPath ? baseApi + res.data.logoPath : "",
       }
 
@@ -612,20 +611,8 @@ function changeLoginType(value) {
 
 // 账号输入框失去焦点
 async function handleUsernameBlur() {
-  // 如果用户名是admin，自动设置为超级管理员
-  if (loginForm.username === "admin") {
-    // 找到超级管理员角色ID并设置
-    const adminRole = roleOptions.value.find(role => role.roleName === "超级管理员")
-    if (adminRole) {
-      loginForm.roleId = adminRole.roleId
-    }
-  } else {
-    console.log("用户名", loginForm.username.length)
-    if (loginForm.username.length === 6) {
-      // 当失去焦点时，自动根据账号获取用户角色
-      await fetchRoleOptions()
-    }
-  }
+  if (!loginForm.username) return
+  await fetchRoleOptions()
 }
 
 // 监听用户名变化
@@ -641,8 +628,12 @@ watch(
         loginForm.roleId = adminRole.roleId
       }
     } else if (newVal) {
-      // 其他用户名清空角色选择
-      loginForm.roleId = ""
+      if (getToken()) {
+        const lastRoleId = localStorage.getItem("lastSelectedRoleId")
+        loginForm.roleId = lastRoleId || loginForm.roleId || ""
+      } else {
+        loginForm.roleId = ""
+      }
     }
   },
   { immediate: true },
@@ -667,55 +658,72 @@ watch(
 )
 
 // 获取角色选项
+let fetchRoleOptionsTask = null
+let fetchRoleOptionsKey = ""
+
 async function fetchRoleOptions() {
   if (!loginForm.username) return
 
-  loading.value = true
-  try {
-    // 获取上次选择的角色ID
-    const lastRoleId = localStorage.getItem("lastSelectedRoleId")
-    const res = await getRoleInfo({
-      userName: loginForm.username,
-      roleId: lastRoleId || "", // 添加缓存的角色ID
-    })
-
-    if (res && res.data && Array.isArray(res.data)) {
-      // 过滤出flag为true的角色
-      const filteredRoles = res.data.filter(role => role.flag === true)
-
-      // 确保每个角色对象都包含roleId和roleName
-      roleOptions.value = filteredRoles.map(role => ({
-        roleId: role.roleId,
-        roleName: role.roleName || `角色${role.roleId}`,
-      }))
-
-      if (loginForm.username === "admin") {
-        // admin用户找到超级管理员角色
-        const adminRole = roleOptions.value.find(role => role.roleName === "超级管理员")
-        if (adminRole) {
-          loginForm.roleId = adminRole.roleId
-        }
-      } else if (filteredRoles.length === 1) {
-        loginForm.roleId = filteredRoles[0].roleId
-      } else if (lastRoleId && loginForm.username !== "admin") {
-        console.log("33")
-        // 如果有上次选择的角色ID，尝试预选
-        const exists = filteredRoles.some(role => role.roleId === lastRoleId)
-        if (exists) {
-          loginForm.roleId = lastRoleId
-        }
-      }
-    } else {
-      roleOptions.value = []
-      ElMessage.warning("未找到可用角色")
-    }
-  } catch (error) {
-    console.error("获取角色信息失败:", error)
-    // ElMessage.error('获取角色信息失败');
-    roleOptions.value = []
-  } finally {
-    loading.value = false
+  const requestKey = loginForm.username
+  if (fetchRoleOptionsTask && fetchRoleOptionsKey === requestKey) {
+    return fetchRoleOptionsTask
   }
+
+  fetchRoleOptionsKey = requestKey
+  fetchRoleOptionsTask = (async () => {
+    loading.value = true
+    try {
+      // 获取上次选择的角色ID
+      const lastRoleId = localStorage.getItem("lastSelectedRoleId")
+      const res = await getRoleInfo({
+        userName: loginForm.username,
+        roleId: lastRoleId || "", // 添加缓存的角色ID
+      })
+
+      if (res && res.data && Array.isArray(res.data)) {
+        // 过滤出flag为true的角色
+        const filteredRoles = res.data.filter(role => role.flag === true)
+
+        // 确保每个角色对象都包含roleId和roleName
+        roleOptions.value = filteredRoles.map(role => ({
+          roleId: role.roleId,
+          roleName: role.roleName || `角色${role.roleId}`,
+        }))
+        if (roleOptions.value.length > 0) {
+          loginForm.roleId = roleOptions.value[0].roleId
+        }
+
+        if (loginForm.username === "admin") {
+          // admin用户找到超级管理员角色
+          const adminRole = roleOptions.value.find(role => role.roleName === "超级管理员")
+          if (adminRole) {
+            loginForm.roleId = adminRole.roleId
+          }
+        } else if (filteredRoles.length === 1) {
+          loginForm.roleId = filteredRoles[0].roleId
+        } else if (lastRoleId && loginForm.username !== "admin") {
+          console.log("33")
+          // 如果有上次选择的角色ID，尝试预选
+          const exists = filteredRoles.some(role => role.roleId === lastRoleId)
+          if (exists) {
+            // loginForm.roleId = lastRoleId
+          }
+        }
+      } else {
+        roleOptions.value = []
+        ElMessage.warning("未找到可用角色")
+      }
+    } catch (error) {
+      console.error("获取角色信息失败:", error)
+      // ElMessage.error('获取角色信息失败');
+      roleOptions.value = []
+    } finally {
+      loading.value = false
+      fetchRoleOptionsTask = null
+    }
+  })()
+
+  return fetchRoleOptionsTask
 }
 
 async function getCode() {
@@ -773,6 +781,12 @@ async function handleLogin() {
           nickName.value = resInfo.nickName
           localStorage.setItem("userId", resInfo.userId)
         })
+        /** 供生产页用同一账号密码自动登录焊工，退出系统时清除 */
+        localStorage.setItem("HJSysLoginAccount", JSON.stringify({
+          username: loginForm.username,
+          password: encrypt(loginForm.password),
+        }))
+        localStorage.removeItem("HJSkipWelderAutoLogin")
         await getMenuData(loginForm.roleId)
         loading.value = false
       }
@@ -869,43 +883,47 @@ function resolveLoginMenuIcon(metaIcon) {
   }
 }
 
+function resolveCurrentRoleId(preferred) {
+  return (
+    preferred ||
+    loginForm.roleId ||
+    roleId.value ||
+    localStorage.getItem("lastSelectedRoleId") ||
+    ""
+  )
+}
+
 async function getMenuData(currentRoleId) {
   const loadingInstance = ElLoading.service({
     lock: true,
     text: "获取菜单中...",
   })
   try {
-    console.log("正在请求菜单数据...")
-    const res = await getRouters(currentRoleId)
-    console.log("获取到菜单数据:", res)
+    const roleKey = resolveCurrentRoleId(currentRoleId)
+    if (roleKey && !loginForm.roleId) {
+      loginForm.roleId = roleKey
+    }
+    const res = await getRouters(roleKey)
     menuData.value = res
 
-    if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-      try {
-        const topMenus = parseTopMenusFromRouters(res.data, {
-          resolveIcon: resolveLoginMenuIcon,
-        })
-        console.log("生成的顶级菜单:", topMenus)
+    const routerList = extractRouterList(res)
+    if (!routerList.length) {
+      console.warn("菜单数据为空，使用默认菜单:", res)
+      menuList.value = defaultMenus.value
+      return
+    }
 
-        if (topMenus.length > 0) {
-          menuList.value = topMenus
-        } else {
-          menuList.value = defaultMenus.value
-          console.warn("没有获取到有权限的菜单")
-        }
-      } catch (menuError) {
-        console.error("处理菜单数据时出错:", menuError)
-        ElMessage.warning("菜单处理过程中出现错误，无法显示菜单")
-        menuList.value = defaultMenus.value
-      }
-    } else {
-      console.warn("菜单数据格式不正确或为空:", res)
-      ElMessage.warning("菜单数据格式不正确，无法显示菜单")
-      menuList.value = []
+    try {
+      const topMenus = parseTopMenusFromRouters(routerList, {
+        resolveIcon: resolveLoginMenuIcon,
+      })
+      menuList.value = topMenus.length > 0 ? topMenus : defaultMenus.value
+    } catch (menuError) {
+      console.error("处理菜单数据时出错:", menuError)
+      menuList.value = defaultMenus.value
     }
   } catch (error) {
     console.error("Failed to get menu data:", error)
-    ElMessage.error("获取菜单出错")
     menuList.value = defaultMenus.value
   } finally {
     loadingInstance.close()
@@ -994,8 +1012,17 @@ async function handleSelect(index,item) {
         fullUrl =  `${baseUrl}${targetRoute}`
       }
 
-      if (selectedMenu.path === '/quality') {
-        targetRoute = '/quality/quality/processInspection/business/GCJYW001'
+       let list = JSON.parse(userStore.rolesList)
+      const hasCheckRole = list.some(item => item.roleKey == 'Non-destructiveCheck')
+
+
+      if (selectedMenu.path === '/quality' && hasCheckRole) {
+        targetRoute = '/quality/quality/lossless/resource/WSGL002'
+        fullUrl =  `${baseUrl}${targetRoute}`
+      }
+
+      if (selectedMenu.path === '/quality' && !hasCheckRole) {
+        targetRoute = '/quality/quality/processInspection/business/GCJYW002'
         fullUrl =  `${baseUrl}${targetRoute}`
       }
 
@@ -1073,6 +1100,12 @@ async function courierNumberEnterUp(e) {
         nickName.value = resInfo.nickName
         localStorage.setItem("userId", resInfo.userId)
       })
+      /** 供生产页用同一账号密码自动登录焊工，退出系统时清除 */
+      localStorage.setItem("HJSysLoginAccount", JSON.stringify({
+        username: loginForm.username,
+        password: encrypt(loginForm.password),
+      }))
+      localStorage.removeItem("HJSkipWelderAutoLogin")
 
       await getMenuData(roleId.value)
       loading.value = false
@@ -1113,9 +1146,8 @@ onMounted(async () => {
   // 读取保存的cookie信息
   getCookie()
 
-  // 尝试从本地缓存恢复上次选择的角色ID
   const lastRoleId = localStorage.getItem("lastSelectedRoleId")
-  if (lastRoleId) {
+  if (lastRoleId && !loginForm.roleId) {
     loginForm.roleId = lastRoleId
   }
 
@@ -1126,9 +1158,7 @@ onMounted(async () => {
         nickName.value = resInfo.nickName
         localStorage.setItem("userId", resInfo.userId)
       })
-
-      // 确保传递角色ID给getMenuData
-      await getMenuData(lastRoleId || loginForm.roleId)
+      await getMenuData(resolveCurrentRoleId(lastRoleId))
     } catch (error) {
       console.error("Failed to get user info:", error)
     } finally {
@@ -1196,6 +1226,7 @@ onMounted(async () => {
   .logo-text {
     font-size: 20px;
     line-height: 30px;
+    margin-left: 5px;
     .logo-subtitle {
       font-size: 14px;
     }

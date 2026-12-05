@@ -654,3 +654,33 @@ export function GYHJXM003_G14(params) {
     });
   
 }
+
+// 按项目令号 LH 和版本 version 导出国标接头总图 Excel 文件流。
+export function GYHJXM003_G16_post(data) {
+  return request({
+    url: "/project/vdTcPrBasicinfo/GYHJXM003_G16_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  });
+}
+
+// 按项目令号 LH 和版本 version 导出美标接头总图 Excel 文件流。
+export function GYHJXM003_G17_post(data) {
+  return request({
+    url: "/project/vdTcPrBasicinfo/GYHJXM003_G17_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  });
+}
+
+// 按项目令号 LH 导出封面 Excel 文件流。
+export function GYHJXM003_G18_post(data) {
+  return request({
+    url: "/project/vdTcPrBasicinfo/GYHJXM003_G18_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  });
+}

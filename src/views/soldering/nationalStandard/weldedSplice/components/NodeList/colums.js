@@ -115,6 +115,18 @@ export const columns = [
     columnWidth: 160,
     slot: "revStatus",
   },
+
+  {
+    columnCode: "isNcrNew",
+    columnDesc: "是否NCR",
+    columnId: 10,
+    columnName: "是否NCR",
+    columnNameEn: "isNcrNew",
+    columnOrderBy: 3,
+    columnSort: "STRING",
+    columnWidth: 160,
+    slot: "isNcrNew",
+  },
   {
     columnCode: "deStatus",
     columnDesc: "定额状态",

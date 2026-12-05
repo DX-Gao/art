@@ -1,0 +1,5 @@
+.el-checkbox.form-field-nav-active .el-checkbox__inner,
+.el-radio.form-field-nav-active .el-radio__inner {
+  outline: 2px solid #409eff;
+  outline-offset: 1px;
+}

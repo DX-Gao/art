@@ -1,5 +1,7 @@
 <template>
   <div class="dict-container">
+    
+    <!-- {{ selectRow }}1212211212 -->
     <!-- 使用栅栏布局组件 -->
     <!-- <GridLayout
       ref="gridLayoutRef"
@@ -13,160 +15,72 @@
     <!-- <template #left-panel> -->
     <!-- 页面头部 -->
     <div class="header-container">
-      <PageHeader
-        ref="pageHeaderRef"
-        searchPlaceholder="请输入搜索内容"
-        :showSearchBox="true"
-        :showAddIcon="true"
-        :showDeleteIcon="true"
-        :showFileIcon="true"
-        :showSearchIcon="false"
-        :showRefreshIcon="true"
-        :showImport="true"
-        :showExport="true"
-        :showPrint="true"
-        :showExportIcon="true"
-        :defaultActiveIcon="'add'"
-        @search="handleSearch"
-        @icon-click="handleIconClick"
-        @clear="handleClear"
-        class="custom-header"
-      />
+      <PageHeader ref="pageHeaderRef" searchPlaceholder="请输入搜索内容" :showSearchBox="true" :showAddIcon="true"
+        :showDeleteIcon="true" :showFileIcon="true" :showSearchIcon="false" :showRefreshIcon="true" :showImport="true"
+        :showExport="true" :showPrint="true" :showExportIcon="true" :defaultActiveIcon="'add'" @search="handleSearch"
+        @icon-click="handleIconClick" @clear="handleClear" class="custom-header" />
     </div>
 
     <!-- 自定义表格 -->
     <div class="table-container" ref="tableContainerRef" @scroll="handleTableScroll">
-      <CustomTableE
-        ref="dataListRef"
-        :saveType="true"
-        :table-key="tableKey"
-        :data="tableData"
-        :columns="tableColumns"
-        :loadMoreData="true"
-        :show-search-icons="showSearchIcons"
-        style="width: 100%; height: calc(100vh - 200px)"
-        @row-click="handleRowClick"
-      >
-        <template #column="{ row, column,$index }" @click.stop>
+      <CustomTableE ref="dataListRef" typeName="dm" :table-key="tableKey" :data="tableData" :columns="tableColumns"
+        :loadMoreData="true" :show-search-icons="showSearchIcons" style="width: 100%; height: calc(100vh - 200px)"
+        @row-click="handleRowClick">
+        <template #column="{ row, column, $index }" @click.stop>
 
           <div v-if="column.columnSort === 'SELECT'">
-            <el-select
-              v-model="row[column.columnCode]"
-              placeholder="请选择"
-              filterable
-              clearable
-              @change="() => saveTableData(row)"
-              @visible-change="val => handleVisibleChange(val, row)"
-            >
-              <el-option
-                v-for="item in column.options"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id"
-              >
+            <el-select v-model="row[column.columnCode]" placeholder="请选择" filterable clearable
+              @change="() => saveTableDataALL(row)" @visible-change="val => handleVisibleChange(val, row)">
+              <el-option v-for="item in column.options" :key="item.id" :label="item.name" :value="item.id">
               </el-option>
             </el-select>
           </div>
-          <div
-            v-else-if="column.columnSort === 'DICT' || column.columnSort === 'TECHDICT'"
-          >
+          <div v-else-if="column.columnSort === 'DICT' || column.columnSort === 'TECHDICT'">
 
-            <el-select
-            v-if="column.columnCode!='MC_TX' || keyName!='MC_ZBKID'"
-              v-model="row[column.columnCode]"
-              placeholder="请选择"
-              filterable
-              clearable
-              @change="() => saveTableData(row)"
-              @visible-change="val => handleVisibleChange(val, row)"
-            >
-              <el-option
-                v-for="item in column.options"
-                :key="item.dictValue"
-                :label="item.dictLabel"
-                :value="item.dictValue"
-              >
+            <el-select v-if="column.columnCode != 'MC_TX' || keyName != 'MC_ZBKID'" v-model="row[column.columnCode]"
+              placeholder="请选择" filterable clearable @change="() => saveTableDataALL(row)"
+              @visible-change="val => handleVisibleChange(val, row)">
+              <el-option v-for="item in column.options" :key="item.dictValue" :label="item.dictLabel"
+                :value="item.dictValue">
               </el-option>
             </el-select>
 
-            <el-select
-            v-else
-              v-model="row[column.columnCode]"
-              placeholder="请选择"
-              filterables
-              clearable
-              @change="() => saveTableDatatx(row,$index)"
-              @visible-change="val => handleVisibleChange(val, row)"
-            >
-              <el-option
-                v-for="item in column.options"
-                :key="item.dictValue"
-                :label="item.dictLabel"
-                :value="item.dictValue"
-              >
+            <el-select v-else v-model="row[column.columnCode]" placeholder="请选择" filterables clearable
+              @change="() => saveTableDatatx(row, $index)" @visible-change="val => handleVisibleChange(val, row)">
+              <el-option v-for="item in column.options" :key="item.dictValue" :label="item.dictLabel"
+                :value="item.dictValue">
               </el-option>
             </el-select>
 
 
           </div>
           <div v-else-if="column.columnSort == 'STRING'">
-            <el-input
-              type="text"
-              maxlength="255"
-              v-model="row[column.columnCode]"
-              class="no-border-input"
+            <el-input type="text" maxlength="255" v-model="row[column.columnCode]" class="no-border-input"
               @change="val => handleInputChange(val, row, column)"
-              @input="val => validateInput(val, row, column)"
-            ></el-input>
+              @input="val => validateInput(val, row, column)"></el-input>
           </div>
           <div v-else-if="column.columnSort == 'TEXT'">
-            <el-input
-              v-model="row[column.columnCode]"
-              class="no-border-input"
+            <el-input v-model="row[column.columnCode]" class="no-border-input"
               @change="val => handleInputChange(val, row, column)"
-              @input="val => validateInput(val, row, column)"
-            ></el-input>
+              @input="val => validateInput(val, row, column)"></el-input>
           </div>
           <div v-else-if="column.columnSort == 'INT'">
-            <el-input
-              v-model="row[column.columnCode]"
-              class="no-border-input"
-              :min="1"
-              :maxlength="10"
-              controls-position="right"
-              @change="val => handleInputChange(val, row, column)"
-              @input="val => validateInput(val, row, column)"
-            ></el-input>
+            <el-input v-model="row[column.columnCode]" class="no-border-input" :min="1" :maxlength="10"
+              controls-position="right" @change="val => handleInputChange(val, row, column)"
+              @input="val => validateInput(val, row, column)"></el-input>
           </div>
           <div v-else-if="column.columnSort == 'LONG'">
-            <el-input
-              v-model="row[column.columnCode]"
-              class="no-border-input"
-              :min="1"
-              :maxlength="20"
-              controls-position="right"
-              @change="val => handleInputChange(val, row, column)"
-              @input="val => validateInput(val, row, column)"
-            ></el-input>
+            <el-input v-model="row[column.columnCode]" class="no-border-input" :min="1" :maxlength="20"
+              controls-position="right" @change="val => handleInputChange(val, row, column)"
+              @input="val => validateInput(val, row, column)"></el-input>
           </div>
           <div v-else-if="column.columnSort == 'NUMBER'">
-            <el-input
-              v-model="row[column.columnCode]"
-              class="no-border-input"
-              :min="1"
-              :maxlength="20"
-              controls-position="right"
-              @change="val => handleInputChange(val, row, column)"
-              @input="val => validateInput(val, row, column)"
-            ></el-input>
+            <el-input v-model="row[column.columnCode]" class="no-border-input" :min="1" :maxlength="20"
+              controls-position="right" @change="val => handleInputChange(val, row, column)"
+              @input="val => validateInput(val, row, column)"></el-input>
           </div>
           <div v-else-if="column.columnSort == 'DATETIME'">
-            <el-date-picker
-              class="no-border-input"
-              v-model="row[column.columnCode]"
-              type="date"
-              placeholder="选择日期"
-            >
+            <el-date-picker class="no-border-input" v-model="row[column.columnCode]" type="date" placeholder="选择日期">
             </el-date-picker>
           </div>
 
@@ -365,7 +279,9 @@ import {
   getDictDataDictType,
 } from "@/api/customerManagement/index.js"
 import useUserStore from "@/store/modules/user"
+import { set } from "nprogress"
 const userStore = useUserStore()
+const selectRow = ref(null)
 // import {
 //   getTableData,
 //   saveDeviceType,
@@ -568,15 +484,22 @@ const tableColumns = ref([])
 const groupList = ref([])
 
 // 组件挂载时初始化
-onMounted(() => {
+onMounted(async () => {
   /*  realBillName.value = getBillName(routeName);
     queryParams.value.billName = getBillName(routeName);
     keyName.value = getKeyName(routeName);*/
   queryParams.value.billName = realBillName.value
   // 初始加载数据
-  getColumns()
+  await getColumns()
   // getCondiName();
-  getList()
+
+    // 获取组别
+
+    setTimeout(() => {
+      getList()
+    }, 800)
+
+
 
   // 获取组别
   // getZBList()
@@ -634,7 +557,7 @@ const getSelectOptions = data => {
     item.sortable = true
     item.filterable = true
     if (item.columnSort === "SELECT") {
-      const res = await getSelectData({ isDataSource: item.isDataSource,companyId:userStore.companyId })
+      const res = await getSelectData({ isDataSource: item.isDataSource, companyId: userStore.companyId })
       item.options = res.data
     } else if (item.columnSort === "DICT") {
       const res = await getDictData(item.isDataSource)
@@ -679,7 +602,7 @@ const getList = async () => {
     billName: realBillName.value,
     searchValue: highSearch.value,
   }
-  console.log(pageHeaderRef.value.searchValue)
+  // console.log(pageHeaderRef.value.searchValue)
   // const res = await getColumnTestList(queryParams.value);
   const res = await getLowCodeSelectListQuery(queryParams.value)
   if (res.code == 200) {
@@ -706,6 +629,7 @@ const resetForm = () => {
 const handleSearch = value => {
   // 更新搜索文本状态
   queryParams.value.searchValue = value || ""
+  getColumns()
   getList()
 
   // 重置懒加载状态
@@ -740,12 +664,20 @@ const handleIconClick = icon => {
   } else if (icon === "file") {
     // 处理保存操作（编辑或新增）
     // saveTableData();
-    tableData.value.map(item => {
-      // if (!item.customerId) {
-      if (!item[keyName.value]) {
-        addTableData(item, true)
-      }
-    })
+    console.log("保存:selectRow.value",selectRow.value)
+     if(selectRow.value){
+
+      saveTableData(selectRow.value);
+    }else{
+      ElMessage.warning("请输入内容！");
+    }
+
+    // tableData.value.map(item => {
+    //   // if (!item.customerId) {
+    //   if (!item[keyName.value]) {
+    //     addTableData(item, true)
+    //   }
+    // })
   } else if (icon === "export") {
     // 处理导出操作
     handleExport()
@@ -803,8 +735,9 @@ const handleDelete = () => {
   // const dictIds = selectedRows.value.map((row) => row.typeId);
 
   // 弹出确认框
+
   proxy.$modal
-    .confirm(`是否确认删除编号为"${selectedRow.value[keyName.value]}"的数据项？`)
+    .confirm(`是否确认删除${tableColumns.value[1].columnDesc}:"${selectedRow.value[tableColumns.value[1].columnCode]}"的数据项？`)
     .then(async () => {
       try {
         // progressBar.value?.start();
@@ -845,7 +778,7 @@ const handleDelete = () => {
         progressBar.value?.complete()
       }
     })
-    .catch(() => {})
+    .catch(() => { })
 }
 
 // 处理刷新
@@ -901,7 +834,10 @@ const handleRefresh = () => {
   isAddMode.value = false
 
   // 重新加载数据
-  getList()
+  getColumns()
+ setTimeout(() => {
+     getList()
+  }, 800)
 }
 
 // 处理表格行点击
@@ -1225,17 +1161,18 @@ const saveTableData = async (row, flag) => {
     let paramsForm = {
       billName: realBillName.value,
       params: {
-        ...row,
-        // customerId:row[keyName.value],
-        // customerName:row.customerName,
-        // customerSex:row.customerSex,
-        // customerAge:row.customerAge,
-        // companyId:row.companyId,
-        // remark:row.remark,
+        // 遍历 row，把 undefined / null 都转成 ''
+        ...Object.fromEntries(
+          Object.entries(row).map(([key, val]) => [
+            key,
+            val == null ? '' : val
+          ])
+        ),
       },
     }
     res = await lowCodeUpdateData(paramsForm)
-  } else {
+  }
+  else {
     addTableData(row, flag)
   }
   if (res.code === 200) {
@@ -1244,15 +1181,23 @@ const saveTableData = async (row, flag) => {
   }
 }
 const saveTableDatatx = async (row, index) => {
-  if( keyName.value  =='MC_ZBKID'){
+  if (keyName.value == 'MC_ZBKID') {
     row.MC_ZB = ''
   }
 }
+const saveTableDataALL = async (row) => {
+  selectRow.value = row
+}
 const handleInputChange = (value, row, column) => {
+  console.log(value, row, column,'qqqqqqqqqqqqqqq')
   const isValid = validateInput(value, row, column)
   if (isValid) {
-    saveTableData(row)
+    // saveTableData(row)
   }
+
+  selectRow.value = row
+  console.log(selectRow.value,'selectRow.value,selectRow.valueselectRow.valueselectRow.value');
+
 }
 const addTableData = async (row, flag) => {
   const requiredFields = ["companyId", "customerAge", "customerName", "customerSex"]
@@ -1399,16 +1344,16 @@ const handleVisibleChange = (val, row) => {
 
 
 // 组别
-const openDefectSelect = async(v,index,row) => {
-  console.log(v,index,row,'index,row,index,row,index,row,index,row')
-  let params ={
-    bz:row.MC_TX
+const openDefectSelect = async (v, index, row) => {
+  console.log(v, index, row, 'index,row,index,row,index,row,index,row')
+  let params = {
+    bz: row.MC_TX
   }
   let res = await getMczb(params)
-  if(res.code === 200){
+  if (res.code === 200) {
     groupList.value = res.data
   }
-  console.log(res,'res')
+  console.log(res, 'res')
 
 }
 </script>
@@ -1423,11 +1368,13 @@ const openDefectSelect = async(v,index,row) => {
 .link-type:hover {
   text-decoration: underline;
 }
+
 .dict-container {
   padding: 10px;
   background-color: #272f38;
   border-radius: 8px;
-  height: calc(100vh - 123px); /* 调整为视口高度减去外部padding */
+  height: calc(100vh - 123px);
+  /* 调整为视口高度减去外部padding */
   box-sizing: border-box;
   position: relative;
   display: flex;
@@ -1453,21 +1400,28 @@ const openDefectSelect = async(v,index,row) => {
       display: flex;
       align-items: center;
       width: 100%;
-      flex-shrink: 0; /* 防止头部被压缩 */
+      flex-shrink: 0;
+      /* 防止头部被压缩 */
     }
 
     /* 表格容器 */
     .table-container {
       flex: 1;
-      overflow: auto; /* 修改为auto允许滚动 */
+      overflow: auto;
+      /* 修改为auto允许滚动 */
       position: relative;
-      min-height: 0; /* 确保flex子项可以缩小 */
+      min-height: 0;
+      /* 确保flex子项可以缩小 */
 
       /* 隐藏滚动条但保留滚动功能 */
-      scrollbar-width: none; /* Firefox */
-      -ms-overflow-style: none; /* IE/Edge */
+      scrollbar-width: none;
+      /* Firefox */
+      -ms-overflow-style: none;
+
+      /* IE/Edge */
       &::-webkit-scrollbar {
-        display: none; /* Chrome/Safari/Opera */
+        display: none;
+        /* Chrome/Safari/Opera */
       }
 
       /* 底部加载中状态 */
@@ -1500,6 +1454,7 @@ const openDefectSelect = async(v,index,row) => {
           0% {
             transform: rotate(0deg);
           }
+
           100% {
             transform: rotate(360deg);
           }
@@ -1539,10 +1494,12 @@ const openDefectSelect = async(v,index,row) => {
       font-size: 14px;
       list-style: 35px;
     }
+
     .active {
       background: #469cd5 !important;
       color: #272f38 !important;
     }
+
     .right-content {
       flex: 1;
       display: flex;
@@ -1554,9 +1511,11 @@ const openDefectSelect = async(v,index,row) => {
         -4px -4px 10px 0px rgba(59, 68, 81, 0.5), 6px 6px 10px 0px rgba(0, 0, 0, 0.5);
       padding: 15px;
       overflow: hidden;
+
       .el-form-item {
         margin-bottom: 10px !important;
       }
+
       .info-placeholder {
         flex: 1;
         display: flex;
@@ -1575,12 +1534,16 @@ const openDefectSelect = async(v,index,row) => {
         flex: 1;
         display: flex;
         flex-direction: column;
-        overflow: auto; /* 确保可以滚动 */
-        scrollbar-width: none; /* Firefox */
-        -ms-overflow-style: none; /* IE/Edge */
+        overflow: auto;
+        /* 确保可以滚动 */
+        scrollbar-width: none;
+        /* Firefox */
+        -ms-overflow-style: none;
+        /* IE/Edge */
 
         &::-webkit-scrollbar {
-          display: none; /* Chrome/Safari/Opera */
+          display: none;
+          /* Chrome/Safari/Opera */
         }
 
         .loading-indicator {
@@ -1624,7 +1587,8 @@ const openDefectSelect = async(v,index,row) => {
                 padding: 4px !important;
                 flex-direction: column;
                 justify-content: center;
-                align-items: stretch; /* 确保子元素填充宽度 */
+                align-items: stretch;
+                /* 确保子元素填充宽度 */
                 border-radius: 8px !important;
                 // background: #272f38 !important;
                 // box-shadow: 4px 0px 10px 0px rgba(0, 8, 19, 0.35) inset,
@@ -1632,7 +1596,8 @@ const openDefectSelect = async(v,index,row) => {
                 //   2px 2px 10px 0px rgba(0, 18, 45, 0.35) inset,
                 //   -2px -2px 10px 0px rgba(0, 18, 45, 0.35) inset !important;
                 border: none !important;
-                width: 100% !important; /* 确保占据全部可用空间 */
+                width: 100% !important;
+                /* 确保占据全部可用空间 */
 
                 /* 确保子元素能完全填充容器 */
                 :deep(.el-input),
@@ -1646,7 +1611,7 @@ const openDefectSelect = async(v,index,row) => {
                 }
 
                 /* 强制子元素宽度为100% */
-                > * {
+                >* {
                   width: 100% !important;
                   max-width: 100% !important;
                 }
@@ -2056,19 +2021,23 @@ html body .dict-container :deep(.el-radio) {
     }
   }
 }
+
 .right-content {
   .custom-table-container {
     height: auto !important;
   }
+
   :deep(.el-input__wrapper) {
     background-color: unset !important;
     box-shadow: unset !important;
   }
+
   :deep(.input-wrapper) {
     background: unset !important;
     box-shadow: unset !important;
   }
 }
+
 :deep(.no-border-input) {
   .el-input__wrapper {
     box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
@@ -2086,10 +2055,12 @@ html body .dict-container :deep(.el-radio) {
     border: none !important;
   }
 }
+
 .el-select__wrapper,
 :deep(.el-select.el-select--default .el-select__wrapper) {
   background-color: #f1f1f4 !important;
 }
+
 :deep(.el-input-number__decrease),
 :deep(.el-input-number__increase) {
   background-color: #f1f1f4 !important;

@@ -1,9 +1,22 @@
 import {
+  expandSlashSeries,
   getHfParenMatch,
   getHfRangeMatch,
+  isValidHfCode,
   isValidHfCompound,
+  isValidHfGeneral,
   normalizeHfSymbols,
 } from "./validateHfNo.js"
+
+/** 仅当起始编号本身带前导 0（如 A01）时才补零；A1~A10 应得到 A1…A10，而不是 A01 */
+function formatHfSeqNumber(num, templateNumStr = "") {
+  const text = String(num)
+  const template = String(templateNumStr ?? "")
+  if (template.length > 1 && template.startsWith("0")) {
+    return text.padStart(template.length, "0")
+  }
+  return text
+}
 
 function expandRange(str) {
   const normalized = String(str ?? "").trim()
@@ -27,10 +40,9 @@ function expandRange(str) {
       return [str]
     }
 
-    const width = Math.max(startNum.length, endNum.length)
     const result = []
     for (let i = start; i <= end; i += 1) {
-      result.push(`${startPrefix}${String(i).padStart(width, "0")}`)
+      result.push(`${startPrefix}${formatHfSeqNumber(i, startNum)}`)
     }
 
     return result
@@ -39,20 +51,26 @@ function expandRange(str) {
   return [str]
 }
 
-function expandHfItem(str) {
+export function expandHfItem(str) {
   const normalized = normalizeHfSymbols(str).trim()
 
   if (isValidHfCompound(normalized)) {
-    const [baseCode, suffixText] = normalized.split("+")
-    return suffixText
-      .split("/")
-      .map(suffix => suffix.trim())
-      .filter(Boolean)
-      .map(suffix => `${baseCode}+${suffix}`)
+    const plusIndex = normalized.indexOf("+")
+    const baseCode = normalized.slice(0, plusIndex)
+    const suffixText = normalized.slice(plusIndex + 1)
+    return expandSlashSeries(suffixText).map(suffix => `${baseCode}+${suffix}`)
   }
 
   if (getHfParenMatch(normalized)) {
     return [normalized]
+  }
+
+  const slashExpanded = expandSlashSeries(normalized)
+  if (
+    slashExpanded.length > 1 &&
+    slashExpanded.every(item => isValidHfCode(item) || isValidHfGeneral(item))
+  ) {
+    return slashExpanded.flatMap(item => expandRange(item))
   }
 
   return expandRange(normalized)

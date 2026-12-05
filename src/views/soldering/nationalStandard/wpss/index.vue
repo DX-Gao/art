@@ -153,9 +153,12 @@
             </template>
             <template #attachmentsUrl="{ row }">
               <div class="attachment-cell">
-
                 <span v-if="row.attachmentsUrl" class="attachment-path">
-                  {{ row.attachmentsUrl.split("/")[row.attachmentsUrl.split("/").length - 1] }}
+                  {{
+                    row.attachmentsUrl.split("/")[
+                      row.attachmentsUrl.split("/").length - 1
+                    ]
+                  }}
                 </span>
                 <el-button
                   v-else
@@ -164,7 +167,7 @@
                   size="small"
                   :loading="isAttachmentUploading(row)"
                   @click.stop="handleAttachmentUpload(row)"
-                >上传文件</el-button
+                  >上传文件</el-button
                 >
               </div>
             </template>
@@ -341,6 +344,12 @@ import {
   WPS_G09_get,
   WPS_G12_get,
   WPS_G16_get,
+  WPS_G18_post,
+  WPS_G19_post,
+  WPS_G20_post,
+  WPS_G21_post,
+  WPS_G22_post,
+  WPS_G23_post,
 } from "@/api/GYHJZC002/index.js"
 import { ElTag } from "element-plus"
 // 引入进度条组件
@@ -351,6 +360,7 @@ import ASME from "../components/aps/index.vue"
 import PED from "../components/ped/index.vue"
 import GBWPS from "../components/wpss/index.vue"
 import * as XLSX from "xlsx"
+import { saveAs } from "file-saver"
 import useUserStore from "@/store/modules/user"
 import request from "@/utils/request"
 const userStore = useUserStore()
@@ -359,10 +369,12 @@ const { proxy } = getCurrentInstance()
 // 当前搜索文本
 const currentSearchtext = ref("")
 import { h, reactive, ref } from "vue"
-import { ElMessage, ElMessageBox } from "element-plus"
+import { ElMessage, ElMessageBox, ElLoading } from "element-plus"
 import { mergeColumns } from "@/utils/columnUtil"
 const open = ref(false)
 const loading = ref(false)
+// 导出进行中时阻止重复发起文件下载请求。
+const isExporting = ref(false)
 const ids = ref([])
 const total = ref(0)
 const title = ref("")
@@ -879,7 +891,7 @@ const changeActiveTab = async tab => {
     let res = await WPS_G09_get(params)
     tableColumns.value = mergeColumns(res.data, list)
     tableColumns.value = tableColumns.value.map(withAttachmentSlot)
-    console.log(">>>>>>>>>>",tableColumns.value)
+    console.log(">>>>>>>>>>", tableColumns.value)
   }
   // 关闭右侧面板
   if (showRightPanel.value && gridLayoutRef.value) {
@@ -927,27 +939,40 @@ const publicShowFun = (value, editable) => {
   }
 }
 
-/** 查询列表 */
+let wpsListRequestSeq = 0
+
+/** 查询列表。只采纳最后一次成功返回，避免搜索时旧结果把列表盖多。 */
 function getList(showLoading = true) {
+  const requestSeq = ++wpsListRequestSeq
   if (showLoading) loading.value = true
   WPS_G01_POST(queryParams.value)
     .then(response => {
+      if (requestSeq !== wpsListRequestSeq) return
       const data = response.data
-      const processedData = (data || []).map((item, index) => ({
-        ...item,
-        id: item.wpsId,
-      }))
-
-      if (queryParams.value.pageSize > 1) {
-        tableData.value = [...processedData]
-      } else {
-        tableData.value = processedData
-      }
-
+      const processedData = (Array.isArray(data) ? data : []).map((item, index) => {
+        const rowId = String(
+          item?.wpsId ??
+            item?.id ??
+            `${item?.wpsNo || "wps"}_${item?.wpsRev || ""}_${index}`,
+        )
+        return {
+          ...item,
+          id: item?.wpsId ?? rowId,
+          rowId,
+          children: undefined,
+        }
+      })
+      tableData.value = processedData
       total.value = tableData.value.length
     })
-    .catch(() => {})
+    .catch(() => {
+      // 重复提交被拦截时，让仍在途的上一次请求可以写入列表
+      if (requestSeq === wpsListRequestSeq) {
+        wpsListRequestSeq -= 1
+      }
+    })
     .finally(() => {
+      if (requestSeq !== wpsListRequestSeq && requestSeq !== wpsListRequestSeq + 1) return
       if (showLoading) loading.value = false
     })
 }
@@ -1214,8 +1239,11 @@ const handleRowClick = async (row, rowIndex) => {
     await nextTick()
     publicShowFun(row, true)
   } else {
-    WPS_G02_get({ wpsId: row.wpsId }).then(response => {
-      const data = { ...response.data }
+    WPS_G02_get({ wpsId: row.wpsId, type: row.wpsType }).then(response => {
+      const data = {
+        ...response.data,
+        wpsStatus: response.data?.wpsStatus ?? row.wpsStatus,
+      }
       // 在弹窗前，向模板传输数据
       nextTick(() => {
         publicShowFun(data, true)
@@ -1275,22 +1303,34 @@ const handleCancel = () => {
 
 // 刷新
 const handleRefresh = () => {
-  activeTab.value = "0"
   currentSearchtext.value = ""
   queryParams.value = {
     searchValue: "",
-    type: "国标",
+    type: setTypeName(activeTab.value),
     pageNum: 1,
     pageSize: 10,
     listWhere: "0",
     columnCondi: null,
   }
   // 关闭右侧面板
-  if (showRightPanel.value && gridLayoutRef.value) {
-    gridLayoutRef.value.toggleRightPanel()
-  }
+  // if (showRightPanel.value && gridLayoutRef.value) {
+  //   gridLayoutRef.value.toggleRightPanel()
+  // }
   isAddMode.value = false
   getList()
+}
+
+const setTypeName = type => {
+  switch (type) {
+    case "0":
+      return "国标"
+    case "1":
+      return "美标"
+    case "2":
+      return "欧标"
+    default:
+      return "船标"
+  }
 }
 
 /** 点击打印按钮 */
@@ -1327,10 +1367,12 @@ const handleImport = async () => {
     if (!file) return
 
     try {
-      //调用接口
-      WPS_G08_post({ file: file }).then(res => {
-        if ((res.code = 200)) {
-          ElMessage.success("导入成功")
+      const formData = new FormData()
+      formData.append("file", file)
+      WPS_G08_post(formData).then(res => {
+        if (res.code === 200) {
+          ElMessage.success(res.msg || "导入成功")
+          getList()
         }
       })
       /*    // 读取文件
@@ -1685,147 +1727,54 @@ const handleImportTemplate = () => {
   ElMessage.success("模板下载成功！")
 }
 
-/**
- * 导出至excel
- */
-const handleExport = () => {
-  // 检查是否有数据
-  if (!tableData.value || tableData.value.length === 0) {
-    ElMessage.warning("没有数据可导出！")
+/** 按 WPS 标准和模板类型调用对应接口，下载当前选中记录的 Excel 表格。 */
+const handleExport = async () => {
+  if (isExporting.value) return
+
+  const row = tableData.value.find(item => item.wpsId && item.wpsId === form.value.wpsId)
+  if (!row || isAddMode.value) {
+    ElMessage.warning("请先选择已保存的WPS记录")
     return
   }
 
-  // 获取当前激活的tab页
-  const currentTab = activeTab.value
+  isExporting.value = true
+  const exportLoading = ElLoading.service({ text: "正在导出WPS，请稍候" })
+  try {
+    // 欧标和船标使用各自接口，美标按模板类型区分导出接口。
+    const exportApiByTab = {
+      "2": WPS_G22_post,
+      "3": WPS_G21_post,
+    }
+    const exportApiByType = {
+      美标手工焊: WPS_G19_post,
+      美标管板焊: WPS_G23_post,
+      美标堆焊: WPS_G20_post,
+    }
+    const wpsType = row.wpsType || row.selectedType || form.value.selectedType
+    const exportApi = exportApiByTab[activeTab.value] || exportApiByType[wpsType] || WPS_G18_post
+    const blob = await exportApi({ wpsId: row.wpsId })
+    if (!(blob instanceof Blob) || !blob.size) {
+      throw new Error("导出文件为空")
+    }
+    if (blob.type.toLowerCase().includes("json")) {
+      const result = JSON.parse(await blob.text())
+      throw new Error(result.msg || "WPS导出失败")
+    }
 
-  // 定义不同标准的导出列配置（表头显示名称和对应的字段名）
-  const exportConfig = {
-    0: {
-      name: "国标WPS数据",
-      columns: [
-        { header: "WPS号", field: "wpsNo", width: 20 },
-        { header: "修订号", field: "wpsRev", width: 15 },
-        { header: "状态", field: "wpsType", width: 12 },
-        { header: "附件", field: "attachmentsUrl", width: 20 },
-        { header: "工艺评定号", field: "pqrNo", width: 18 },
-        { header: "母材", field: "basicMetal", width: 18 },
-        { header: "母材厚度范围", field: "basicMetalRangeBw", width: 18 },
-        { header: "接头类型", field: "jtDesing", width: 15 },
-        { header: "焊接方法", field: "weldingProcess", width: 15 },
-        { header: "接头金属范围", field: "dpRangeBw", width: 18 },
-        { header: "冲击", field: "impact", width: 15 },
-        { header: "热处理", field: "heatTemp", width: 18 },
-      ],
-    },
-    1: {
-      name: "美标WPS数据",
-      columns: [
-        { header: "WPS号", field: "wpsNo", width: 20 },
-        { header: "修订号", field: "wpsRev", width: 15 },
-        { header: "状态", field: "wpsType", width: 12 },
-        { header: "附件", field: "attachmentsUrl", width: 20 },
-        { header: "PQR号", field: "pqrNo", width: 18 },
-        { header: "母材组别", field: "groupNo", width: 15 },
-        { header: "母材厚度范围", field: "basicMetalRangeBw", width: 18 },
-        { header: "焊接方法", field: "weldingProcess", width: 15 },
-        { header: "焊后预热", field: "minPreheatTemp", width: 12 },
-        { header: "焊材", field: "hcGasFlux", width: 15 },
-        { header: "冲击", field: "impact", width: 15 },
-        { header: "AI审核", field: "aiCheck", width: 12 },
-      ],
-    },
-    2: {
-      name: "欧标WPS数据",
-      columns: [
-        { header: "WPS号", field: "wpsNo", width: 20 },
-        { header: "修订号", field: "wpsRev", width: 15 },
-        { header: "状态", field: "wpsType", width: 12 },
-        { header: "附件", field: "attachmentsUrl", width: 20 },
-        { header: "工艺评定编号", field: "pqrNo", width: 18 },
-        { header: "母材组别", field: "groupNo", width: 15 },
-        { header: "接头类型", field: "jtDesing", width: 15 },
-        { header: "焊接方法", field: "weldingProcess", width: 15 },
-        { header: "填充金属", field: "FILLER_METAL", width: 15 },
-        { header: "母材厚度范围", field: "basicMetalRangeBw", width: 18 },
-        { header: "接头金属范围", field: "dpRangeBw", width: 18 },
-      ],
-    },
-    3: {
-      name: "船标WPS数据",
-      columns: [
-        { header: "WPS号", field: "wpsNo", width: 20 },
-        { header: "修订号", field: "wpsRev", width: 15 },
-        { header: "状态", field: "wpsType", width: 12 },
-        { header: "附件", field: "attachmentsUrl", width: 20 },
-        { header: "工艺评定编号", field: "pqrNo", width: 18 },
-        { header: "母材组别", field: "groupNo", width: 15 },
-        { header: "接头类型", field: "jtDesing", width: 15 },
-        { header: "焊接方法", field: "weldingProcess", width: 15 },
-        { header: "填充金属", field: "FILLER_METAL", width: 15 },
-        { header: "母材厚度范围", field: "basicMetalRangeBw", width: 18 },
-        { header: "接头金属范围", field: "dpRangeBw", width: 18 },
-      ],
-    },
+    const fileName = [row.wpsNo || "WPS", row.wpsRev].filter(Boolean).join("_")
+    saveAs(blob, fileName.replace(/[\\/:*?"<>|]/g, "_") + ".xlsx")
+    ElMessage.success("导出成功")
+  } catch (error) {
+    ElMessage.error(error?.message || "WPS导出失败")
+  } finally {
+    isExporting.value = false
+    exportLoading.close()
   }
-
-  const config = exportConfig[currentTab] || exportConfig["0"]
-
-  // 构建导出数据
-  const exportData = []
-
-  // 添加表头行
-  const headers = config.columns.map(col => col.header)
-  exportData.push(headers)
-
-  // 添加数据行
-  tableData.value.forEach(row => {
-    const rowData = config.columns.map(col => {
-      let value = row[col.field] || ""
-      // 处理特殊字符和换行符
-      if (typeof value === "string") {
-        value = value.replace(/\n/g, " ").replace(/\r/g, " ")
-      }
-      return value
-    })
-    exportData.push(rowData)
-  })
-
-  // 创建工作簿和工作表
-  const ws = XLSX.utils.aoa_to_sheet(exportData)
-
-  // 设置列宽
-  ws["!cols"] = config.columns.map(col => ({ wch: col.width }))
-
-  // 设置表头样式（可选）
-  // 注意：XLSX库本身不直接支持样式，如果需要样式可以使用 xlsx-style 库
-
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, config.name)
-
-  // 生成文件名（包含当前日期）
-  const now = new Date()
-  const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
-    2,
-    "0",
-  )}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(
-    2,
-    "0",
-  )}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(
-    2,
-    "0",
-  )}`
-  const fileName = `${config.name}_${dateStr}.xlsx`
-
-  // 导出excel文件
-  XLSX.writeFile(wb, fileName)
-
-  ElMessage.success("导出成功！")
 }
 
 // 生命周期钩子
 onMounted(() => {
   changeActiveTab("0")
-  getList()
 })
 </script>
 
@@ -2326,6 +2275,22 @@ onMounted(() => {
     box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
       4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
     border: none !important;
+  }
+
+  :deep(.wps-form .flat-input-cell .el-textarea),
+  :deep(.wps-form .comma-wrap-cell .el-textarea) {
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  :deep(.wps-area .type-wrap-input.el-textarea) {
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-bottom: 1px solid #333 !important;
   }
 
   /* 单选按钮样式 */

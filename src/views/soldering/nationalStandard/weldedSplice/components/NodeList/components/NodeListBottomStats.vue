@@ -12,6 +12,13 @@
         }"
         @dblclick="emit('left-card-dblclick', item)"
       >
+        <button
+          type="button"
+          class="bottom-card__close"
+          title="关闭"
+          aria-label="关闭"
+          @click.stop="emit('dismiss-left-card', item)"
+        />
         <div
           v-for="material in item.materials"
           :key="`${item.key}-${material}`"
@@ -34,6 +41,13 @@
         }"
         @dblclick="emit('right-card-dblclick', item)"
       >
+        <button
+          type="button"
+          class="bottom-card__close"
+          title="关闭"
+          aria-label="关闭"
+          @click.stop="emit('dismiss-right-card', item)"
+        />
         <span>{{ item.summary }}</span>
         <!-- <span>{{ item.count }} 次</span> -->
       </div>
@@ -52,7 +66,12 @@ defineProps({
 })
 
 // Parent still owns the real write-back logic.
-const emit = defineEmits(["left-card-dblclick", "right-card-dblclick"])
+const emit = defineEmits([
+  "left-card-dblclick",
+  "right-card-dblclick",
+  "dismiss-left-card",
+  "dismiss-right-card",
+])
 </script>
 
 <style scoped lang="scss">
@@ -62,6 +81,57 @@ const emit = defineEmits(["left-card-dblclick", "right-card-dblclick"])
   background-color: #4a4f58;
   display: flex;
   padding: 8px;
+
+  .bottom-card__close {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    z-index: 2;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 1.5px;
+      background: #666;
+      border-radius: 1px;
+    }
+
+    &::before {
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    &::after {
+      transform: translate(-50%, -50%) rotate(-45deg);
+    }
+
+    &:hover {
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+      transform: scale(1.06);
+
+      &::before,
+      &::after {
+        background: #333;
+      }
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+  }
 
   .bottom-box-left {
     width: 58%;
@@ -77,6 +147,7 @@ const emit = defineEmits(["left-card-dblclick", "right-card-dblclick"])
     border-right: 1px dashed #fff;
 
     .left-card {
+      position: relative;
       display: flex;
       width: 190px;
       height: 75px;
@@ -131,6 +202,7 @@ const emit = defineEmits(["left-card-dblclick", "right-card-dblclick"])
     scrollbar-width: none;
 
     .right-card {
+      position: relative;
       cursor: pointer;
       display: flex;
       width: 180px;

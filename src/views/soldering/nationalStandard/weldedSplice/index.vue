@@ -46,9 +46,10 @@
         :showSearchIcon="false"
         :showRefreshIcon="true"
         :showImport="false"
-        :showExport="false"
+        :showExport="true"
         :showPrint="false"
         :userPer="userPer"
+        :disabledIcons="{ export: isExportingNodeList }"
         @search="handleSearch"
         @icon-click="handleIconClick"
         @clear="handleClear"
@@ -146,6 +147,7 @@
               @fill-qualification="handleFillQualification"
               @remove-qualification="handleRemoveQualification"
               @save-quota-result="handleSaveQuotaResult"
+              @refresh-joint-list="handleRefreshJointList"
             ></component>
           </div>
         </div>
@@ -168,7 +170,15 @@ import {
   addNotice,
   updateNotice,
 } from "@/api/system/notice"
-import { getUserPermission } from "@/api/GYHJXM013"
+import {
+  getUserPermission,
+  GYHJXM013_G40_post,
+  GYHJXM013_G41_post,
+} from "@/api/GYHJXM013"
+import { GYHJXM006_G14_get } from "@/api/GYHJXM006"
+import { saveAs } from "file-saver"
+import { useRoute } from "vue-router"
+import { getProjectLH } from "@/layout/components/Sidebar/projectRouteSync.js"
 import useUserStore from "@/store/modules/user"
 import PageHeader from "@/components/PageHeader"
 // 引入进度条组件
@@ -217,6 +227,10 @@ const { sys_notice_status, sys_notice_type } = proxy.useDict(
   "sys_notice_type",
 )
 const userStore = useUserStore()
+// 从当前项目路由读取导出所需的令号。
+const route = useRoute()
+// 导出请求进行中时禁用重复点击。
+const isExportingNodeList = ref(false)
 // 当前搜索文本
 const currentSearchText = ref("")
 import { useI18n } from "vue-i18n"
@@ -786,7 +800,7 @@ const handlePanelToggle = isOpen => {
 }
 // 处理表格选择变化
 const handleSelectionChange = selection => {
-  console.log("选中行:", selection)
+  // console.log("选中行:", selection)
   selectedRows.value = selection
 }
 
@@ -943,7 +957,7 @@ const textClose = () => {
   pageHeaderFRef.value.clearSearchInput()
 }
 
-// 处理图标点击
+// 分发工具栏操作，节点清单导出使用当前项目令号下载 Excel。
 const handleIconClick = (icon, row) => {
   console.log(icon, row, "con,row,con,row,con,row")
   if (activeTab.value == 1) {
@@ -961,6 +975,10 @@ const handleIconClick = (icon, row) => {
   } else if (icon === "file") {
     // 处理保存操作（编辑或新增）
     saveForm()
+  } else if (icon === "export") {
+    if (activeTab.value === "2") {
+      exportNodeList()
+    }
   } else if (icon === "close") {
     // 节点清单：收起左侧/底部，仅保留表格
     nodeCollapsed.value = true
@@ -984,6 +1002,48 @@ const handleIconClick = (icon, row) => {
   } else if (icon === "addRemark") {
     // 添加备注
     addRemark()
+  }
+}
+
+// 下载当前项目的节点清单，接口返回错误信息时提示并停止保存文件。
+async function exportNodeList() {
+  if (isExportingNodeList.value) return
+
+  const LH = getProjectLH(route)
+  if (!LH) {
+    ElMessage.warning("请先选择项目令号")
+    return
+  }
+
+  isExportingNodeList.value = true
+  const exportLoading = ElLoading.service({ text: "正在导出节点清单，请稍候" })
+  try {
+    const systemRes = await GYHJXM006_G14_get({ LH })
+    if (systemRes?.code !== 200) {
+      throw new Error(systemRes?.msg || "获取项目体系失败")
+    }
+    if (!systemRes.data) throw new Error("未获取到项目体系")
+    if (!["国标", "美标", "欧标", "船标"].includes(systemRes.data)) {
+      throw new Error(`无法识别项目体系：${systemRes.data}`)
+    }
+
+    const exportRequest =
+      systemRes.data === "美标" ? GYHJXM013_G41_post : GYHJXM013_G40_post
+    const blob = await exportRequest({ LH })
+    if (!(blob instanceof Blob) || !blob.size) {
+      throw new Error("导出文件为空")
+    }
+    if (blob.type.toLowerCase().includes("json")) {
+      const result = JSON.parse(await blob.text())
+      throw new Error(result.msg || "节点清单导出失败")
+    }
+
+    saveAs(blob, `${LH}_节点清单.xlsx`)
+  } catch (error) {
+    ElMessage.error(error?.message || "节点清单导出失败")
+  } finally {
+    isExportingNodeList.value = false
+    exportLoading.close()
   }
 }
 
@@ -1063,12 +1123,12 @@ function handleClickWps(obj) {
   const wasOpen = showRightPanel.value
   const samePanelTab = wasOpen && open && activeComponent.value === nextActiveVal
 
-  rightPanelRowData.value = nextRowData
-
   if (!open) {
     gridLayoutRef.value.closeRight?.()
     return
   }
+
+  rightPanelRowData.value = nextRowData
 
   showRightPanel.value = true
   gridLayoutRef.value.openRight?.()
@@ -1136,6 +1196,10 @@ async function handleSaveQuotaResult(payload) {
       deStatus: payload.deStatus,
     }
   }
+}
+
+async function handleRefreshJointList() {
+  await nodeListRef.value?.refreshJointListAfterQuota?.()
 }
 
 watch(showRightPanel, newVal => {

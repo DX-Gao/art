@@ -6,10 +6,10 @@
           <!-- <div class="icon-item">
             <img src="@/assets/left_icons/add.svg" alt="Add" />
           </div> -->
-          <div class="icon-item">
+          <!-- <div class="icon-item">
             <img src="@/assets/left_icons/file.svg" alt="Add" />
-          </div>
-          <div class="icon-item">
+          </div> -->
+          <div class="icon-item" @click="getList">
             <img src="@/assets/header_icons/refresh.svg" alt="Add" />
           </div>
           <!-- <div class="icon-item">
@@ -32,7 +32,7 @@
       <div class="search">
         <el-input
           v-model="searchValue"
-          :placeholder="searchPlaceholder"
+          :placeholder="currentSearchText"
           class="search-input"
           clearable
         >
@@ -40,7 +40,7 @@
             <el-icon class="search-icon"><search /></el-icon>
           </template>
         </el-input>
-        <div class="btn-style" style="width: 110px; margin-left: 10px">搜索</div>
+        <div class="btn-style" style="width: 110px; margin-left: 10px" @click="handleSearch">搜索</div>
       </div>
     </div>
 
@@ -76,17 +76,42 @@
             <template #chkStatus="{ row }">
               <span :class="getStatusClass(row.chkStatus)">{{ row.chkStatusName }} </span>
             </template>
+
+
+            <template #hfNo="{ row }">
+               <span
+                :class="
+                  `${row.hfNo ?? ''}`.includes('R') ? 'hfno-repair' : ''
+                "
+                >{{ row.hfNo }}</span
+              >
+            </template>
+
+
+
+
+
+
+
+
             <template #type="{ row }">
               {{ row.typeName }}
             </template>
             <template #log="{ row }">
               <div>
-                <el-button
+                 <img
+                    style="width: 30px; height: 30px; cursor: pointer;"
+                    src="@/assets/header_icons/edit.svg"
+                    @click.stop="lookLogs(row)"
+
+                  />
+
+                <!-- <el-button
                   class="search_dropdown"
                   type="primary"
                   @click.stop="lookLogs(row)"
                   >日志</el-button
-                >
+                > -->
               </div>
             </template>
           </CustomTable>
@@ -105,6 +130,7 @@
           <quality
             v-if="selectedRows.type == '1'"
             ref="qualityRef"
+            :chkStatus="selectedRows.chkStatus"
             @handleupdate="updateTableRow"
           ></quality>
           <!-- 返修单 -->
@@ -112,6 +138,7 @@
             v-else
             :hf-no="selectedRows.hfNo"
             :ncr-no="selectedRows.ncrNo"
+            :chkStatus="selectedRows.chkStatus"
             ref="reworkRef"
             @save="handleSave"
             @submit="handleSubmit"
@@ -168,6 +195,7 @@ const columnSlotMap = {
   type: "type",
   chkStatus: "chkStatus",
   log: "log",
+  hfNo: "hfNo",
 }
 
 const open = ref(false)
@@ -258,9 +286,9 @@ function getList() {
     userId: userStore.id,
   }).then(response => {
     tableData.value = response.data
-    tableData.value.forEach(item => {
-      item.hfNo = item.jointNo
-    })
+    // tableData.value.forEach(item => {
+    //   item.hfNo = item.jointNo
+    // })
     loading.value = false
   })
 }
@@ -402,7 +430,7 @@ const submitForm = async () => {
 
 // 处理搜索
 const handleSearch = value => {
-  currentSearchText.value = value || ""
+  // currentSearchText.value = value || ""
   queryParams.value.searchValue = currentSearchText.value // Assign to roleName
   queryParams.value.pageNum = 1 // Reset page number
   hasMoreData.value = true
@@ -1230,4 +1258,8 @@ onMounted(() => {
 //     }
 //   }
 // }
+
+  .hfno-repair {
+    color: #ff4d4f;
+  }
 </style>

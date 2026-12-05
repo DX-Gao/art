@@ -4,12 +4,13 @@
                 :showSearchBox="true" :showPrintIcon="true" :showAddIcon="true" :showDeleteIcon="true" :showFileIcon="true" :showSearchIcon="false"
                 :showRefreshIcon="true" :showImport="false" :showExport="false" :showPrint="true" @search="handleSearch"
                 @icon-click="handleIconClick" @clear="handleClear" class="custom-header">
-    <template #after-search-button>
-<!--          <el-button v-if="form.cgStatus==0" type="primary" @click="onSubmit(1)">提交审批</el-button>
-          <el-button v-if="form.cgStatus>=1" type="primary"  @click="onSubmit(0)">撤销审批</el-button>-->
-          <el-button v-if="form.cgStatus==1"  type="primary" @click="onSubmit(2)">同意</el-button>
-          <el-button v-if="form.cgStatus==1" type="danger" @click="onSubmit(1)">驳回</el-button>
-    </template>
+      <template #after-search-button >
+
+<!--        <el-button v-if="form.cgStatus==0||form.cgStatus==3" type="primary" @click="onSubmit(1)">提交审批</el-button>
+        <el-button v-if="form.cgStatus==1" type="primary"  @click="onSubmit(0)">撤销提交</el-button>-->
+                       <el-button v-if="form.cgStatus==1"  type="success" @click="onSubmit(2)">同意</el-button>
+              <el-button v-if="form.cgStatus==1" type="danger" @click="onSubmit(3)">驳回</el-button>
+      </template>
     </headerView>
 
     <!-- 使用栅栏布局组件 -->
@@ -52,18 +53,18 @@
               <span class="text-primary" v-if="row.hcTssx">{{ row.hcTssx}}</span>
             </template>
             <template #mainUnit="{ row }">
-              <span>{{ row.mainUnit==0?"kg":"根"}}</span>
+              <span>{{ row.mainUnit}}</span>
             </template>
             <template #isCheck="{ row }">
-             <el-switch v-model="row.isCheck" active-value="1"
-                        :inactive-value="0" @change="switchChange"/>
+              <el-switch v-model="row.isCheck" active-value="1"
+                         :inactive-value="0" @change="switchChange"/>
             </template>
             <template #cgStatus="{ row }">
-              <el-tag v-if="row.cgStatus==0" type="success" effect="dark">新建</el-tag>
-              <el-tag v-if="row.cgStatus==1" type="info" effect="dark">待审核</el-tag>
-              <el-tag v-if="row.cgStatus==2" type="danger" effect="dark">已审核</el-tag>
-              <el-tag v-if="row.cgStatus==3" type="warning" effect="dark">已驳回</el-tag>
-              <el-tag v-if="row.cgStatus==4" type="warning" effect="dark">已打印</el-tag>
+              <el-tag v-if="row.cgStatus==0" type="success" effect="dark">编制</el-tag>
+              <el-tag v-if="row.cgStatus==1" type="info" effect="dark">提交</el-tag>
+              <el-tag v-if="row.cgStatus==3" type="danger" effect="dark">驳回</el-tag>
+              <el-tag v-if="row.cgStatus==2" type="warning" effect="dark">审核</el-tag>
+              <el-tag v-if="row.cgStatus==5" type="warning" effect="dark">已关闭</el-tag>
             </template>
           </CustomTable>
           <!-- 底部加载中状态 -->
@@ -89,6 +90,8 @@
                   <el-select
                     v-model="form.hcName"
                     filterable
+                    clearable
+                    allow-create
                     placeholder="请选择"
                     :filter-method="filterMethod"
                     @change="onChange"
@@ -104,12 +107,12 @@
               </el-col>
               <el-col :span="24">
                 <el-form-item prop="hcSize" label="规格(Φ)">
-                 <el-input v-model="form.hcSize" readonly></el-input>
+                  <el-input v-model="form.hcSize" ></el-input>
                 </el-form-item>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="类型">
-                  <el-select v-model="form.hcType" placeholder="请选择" readonly>
+                  <el-select v-model="form.hcType" @change="onChangehcType" placeholder="请选择" >
                     <el-option
                       v-for="item in optionlist.hcTypeOptions"
                       :key="item.value"
@@ -120,23 +123,61 @@
                 </el-form-item>
               </el-col>
               <el-col :span="24">
+                <el-form-item label="指定项目">
+                  <div class="inputicon">
+                    <el-input v-model="form.xmName" placeholder="点击右侧图标选择项目" readonly>
+                      <template #suffix>
+                        <el-popover placement="bottom-end" :width="280" trigger="click">
+                          <template #reference>
+                            <el-icon style="cursor: pointer;"><ArrowDown /></el-icon>
+                          </template>
+                          <div class="xm-select-wrapper">
+                            <div class="xm-select-header">
+                              <el-input
+                                v-model="xmSearchKeyword"
+                                placeholder="输入检索项目"
+                                clearable
+                                size="small"
+                                :prefix-icon="Search"
+                              />
+                              <div class="xm-select-all-row">
+                                <el-checkbox
+                                  v-model="isXmAllSelected"
+                                  :indeterminate="isXmIndeterminate"
+                                  size="small"
+                                >全选</el-checkbox>
+                                <span class="xm-count" v-if="selectedXmIndexes.length > 0">已选 {{ selectedXmIndexes.length }} 项</span>
+                              </div>
+                            </div>
+                            <div class="xm-select-list">
+                              <el-checkbox-group v-model="selectedXmIndexes" @change="onXmSelectionChange">
+                                <el-checkbox
+                                  v-for="item in filteredXmOptions"
+                                  :key="item.value"
+                                  :label="item.value">
+                                  {{ item.label }}
+                                </el-checkbox>
+                              </el-checkbox-group>
+                              <el-empty v-if="filteredXmOptions.length === 0" description="无匹配项目" :image-size="60" />
+                            </div>
+                          </div>
+                        </el-popover>
+                      </template>
+                    </el-input>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="24">
                 <el-form-item label="指定令号">
                   <div class="inputicon">
-                    <el-select v-model="form.lh" filterable allow-create default-first-option placeholder="请选择或输入">
-                      <el-option
-                        v-for="item in optionlist.lhOptions"
-                        :key="item.value"
-                        :label="item.label"
-                        :value="item.value"
-                      ></el-option>
-                    </el-select>
+                    <el-input v-model="form.lh" placeholder="选择项目后自动填入" />
                   </div>
 
                 </el-form-item>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="特殊属性">
-                  <el-input v-model="form.hcTssx" readonly></el-input>
+                  <el-input v-model="form.hcTssx" ></el-input>
                 </el-form-item>
               </el-col>
 
@@ -153,41 +194,59 @@
                         label="根"
                         value="根"
                       ></el-option>
+                      <el-option
+                        label="盘"
+                        value="盘"
+                      ></el-option>
                     </el-select>
                   </div>
                 </el-form-item>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="厂家">
-                  <el-input v-model="form.supName" readonly></el-input>
+                  <el-autocomplete
+                    v-model="form.supName"
+                    :fetch-suggestions="fetchSupNameSuggestions"
+                    placeholder="请选择或输入"
+                    @select="handleChange"
+                    clearable
+                  />
+                  <!--                  <el-select v-model="form.supName" filterable clearable allow-create  default-first-option placeholder="请选择或输入" @change="handleChange(0, $event)" >
+                                      <el-option
+                                        v-for="item in optionlist.supNameOptions"
+                                        :key="item.label"
+                                        :label="item.label"
+                                        :value="item.label"
+                                      ></el-option>
+                                    </el-select>-->
                 </el-form-item>
               </el-col>
-<!--              <el-col :span="24">
-                <el-form-item label="厂家批号">
-                  <el-input v-model="form.supNo" readonly/>
-                </el-form-item>
-              </el-col>-->
-<!--              <el-col :span="24">
-                <el-form-item label="是否审核">
-                  <el-switch v-model="form.isCheck" active-value="1"
-                        :inactive-value="0"/>
-                </el-form-item>
-              </el-col>-->
+              <!--              <el-col :span="24">
+                              <el-form-item label="厂家批号">
+                                <el-input v-model="form.supNo" />
+                              </el-form-item>
+                            </el-col>-->
+              <!--              <el-col :span="24">
+                              <el-form-item label="是否审核">
+                                <el-switch v-model="form.isCheck" active-value="1"
+                                      :inactive-value="0"/>
+                              </el-form-item>
+                            </el-col>-->
               <el-col :span="24">
                 <el-form-item label="状态">
-                  <el-select v-model="form.cgStatus" disabled>
-                    <el-option label="新建" value="0"></el-option>
-                    <el-option label="待审核" value="1"></el-option>
+                  <el-select first-option-selected="true" v-model="form.cgStatus" disabled>
+                    <el-option label="编制" value="0"></el-option>
+                    <el-option label="提交" value="1"></el-option>
+                    <el-option label="驳回" value="3"></el-option>
                     <el-option label="已审核" value="2"></el-option>
-                    <el-option label="已驳回" value="3"></el-option>
-                    <el-option label="已打印" value="3"></el-option>
+                    <el-option label="已关闭" value="5"></el-option>
                   </el-select>
                 </el-form-item>
               </el-col>
               <el-col :span="24">
                 <el-form-item label="技术要求">
                   <el-input
-                    v-model="form.cgBk"
+                    v-model="form.hcJsyq"
                     row="3"
                     type="textarea"
                     placeholder="请输入技术要求"
@@ -248,24 +307,31 @@
 
 <script setup name="inventoryRequisition">
 import { getHcRequisition,HCKYW001_G05_Post,editHcRequisition,addHcRequisition,batchDeleteRequisitions } from "./api/HCKYW001"
-import { HCKYW009_G01_get, HCKYW001_G07_Post, HCKYW002_G07_get } from "./api/HCKYW002"
+import {
+  HCKYW009_G01_get,
+  HCKYW001_G07_Post,
+  HCKYW002_G07_get,
+  HCKYW001_G06_Get, HCKYW001_getProject,
+} from "./api/HCKYW002"
 // 引入进度条组件
 import ProgressBar from "@/components/ProgressBar/index.vue";
 import headerView  from "@/components/PageHeader/index.vue";
 import rework from "./components/rework.vue";
+// import headerView from "../componeents/DetailDrawing/header.vue";
 // 引入自定义表格组件
- import CustomTable from "@/components/CustomTableV2/index.vue";
+import CustomTable from "@/components/CustomTableV2/index.vue";
+//import CustomTable from "/src/views/productionplan/teamhomeworkplan/CustomTableN.vue";
 import GridLayout from "@/components/GridLayout/index.vue";
 const { proxy } = getCurrentInstance();
 import PinyinMatch from 'pinyin-match'
 import * as XLSX from 'xlsx'
 import html2pdf from 'html2pdf.js'
-import { Document, DocumentCopy, Printer } from '@element-plus/icons-vue'
+import { Document, DocumentCopy, Printer, ArrowDown } from '@element-plus/icons-vue'
 // 当前搜索文本
 const currentSearchText = ref("");
 import { useI18n } from "vue-i18n";
 const tableRef = ref(null)
-import { ref } from "vue"
+import { ref, nextTick } from "vue"
 import useUserStore from "@/store/modules/user.js"
 import { updateSortOrder } from "@/api/workshop/PLAN.js"
 import { ElMessage } from "element-plus"
@@ -293,6 +359,46 @@ const dialogVisible = ref(false);//标签打印弹框
 const exportDialogVisible = ref(false);//导出选项弹框
 const activeRightTab = ref("0");//子标签
 const hcList = ref([])
+// 选中的项目索引数组（用于checkbox-group）
+const selectedXmIndexes = ref([])
+// 项目检索关键字
+const xmSearchKeyword = ref('')
+// 过滤后的项目选项
+const filteredXmOptions = computed(() => {
+  const kw = xmSearchKeyword.value.trim().toLowerCase()
+  if (!kw) return optionlist.value.xmOptions
+  return optionlist.value.xmOptions.filter(item =>
+    (item.label && item.label.toLowerCase().includes(kw)) ||
+    (item.value && String(item.value).toLowerCase().includes(kw))
+  )
+})
+// 全选状态（可写computed，支持v-model）
+const isXmAllSelected = computed({
+  get: () => {
+    const opts = filteredXmOptions.value
+    return opts.length > 0 && opts.every(item => selectedXmIndexes.value.includes(item.value))
+  },
+  set: (val) => {
+    const opts = filteredXmOptions.value
+    const allValues = opts.map(item => item.value)
+    if (val) {
+      selectedXmIndexes.value = [...new Set([...selectedXmIndexes.value, ...allValues])]
+    } else {
+      selectedXmIndexes.value = selectedXmIndexes.value.filter(v => !allValues.includes(v))
+    }
+    nextTick(() => {
+      onXmSelectionChange(selectedXmIndexes.value)
+    })
+  }
+})
+// 半选状态
+const isXmIndeterminate = computed(() => {
+  const opts = filteredXmOptions.value
+  const selectedCount = opts.filter(item => selectedXmIndexes.value.includes(item.value)).length
+  return selectedCount > 0 && selectedCount < opts.length
+})
+// 保存完整的原始选项列表，用于过滤
+const allHcNameOptions = ref([])
 const optionlist = ref({
   // 类型选项
   hcTypeOptions: [{
@@ -311,39 +417,86 @@ const optionlist = ref({
   supNameOptions: [],
   // 令号选项
   lhOptions: [],
+  //项目
+  xmOptions:[],
+  // 项目原始数据（用于映射令号）
+  xmRawData: [],
   // 库位选项
   hwNoOptions: []
 })
 /*焊材信息筛选*/
 const filterMethod = (value) => {
-  const filterOpts = optionlist.value.hcNameOptions.filter((item) => {
-    return !!PinyinMatch.match(item.label, value)
+  // 如果输入为空，显示所有选项
+  if (!value || value.trim() === '') {
+    optionlist.value.hcNameOptions = [...allHcNameOptions.value]
+    return
+  }
+
+  // 根据输入值过滤选项
+  const filterOpts = allHcNameOptions.value.filter((item) => {
+    return item.label && item.label.indexOf(value) > -1
   })
 
-  if (filterOpts.length > 0) {
-    optionlist.value.hcNameOptions = filterOpts
-  }else{
-    let hcoptions = []
-    hcList.value.forEach(item=>{
-      hcoptions.push(
-        {label : item.hcName+"-"+item.hcXh,
-          value :  item.hcName
-        })
 
-    })
-
-    optionlist.value.hcNameOptions = hcoptions
-  }
+  // 显示过滤后的结果（如果没有匹配项，也会显示空列表）
+  optionlist.value.hcNameOptions = filterOpts
 }
+/*项目多选变化时，自动填充项目名称和令号*/
+const onXmSelectionChange = (selectedIndexes) => {
+  if (!selectedIndexes || selectedIndexes.length === 0) {
+    form.value.xmName = ''
+    form.value.lh = ''
+    form.value.xmNO = ''
+    return
+  }
+  const rawData = optionlist.value.xmRawData || []
+  // 提取项目名称并去重
+  const xmNames = selectedIndexes.map(idx => {
+    const item = rawData.find(d => d.value === idx)
+    return item ? item.XM_NAME : ''
+  }).filter(v => v)
+  const uniqueXmNames = [...new Set(xmNames)]
+  form.value.xmName = uniqueXmNames.join(',')
+
+  // 提取令号并去重
+  const lhValues = selectedIndexes.map(idx => {
+    const item = rawData.find(d => d.value === idx)
+    return item ? item.LH : ''
+  }).filter(v => v)
+  const uniqueLh = [...new Set(lhValues)]
+  form.value.lh = uniqueLh.join(',')
+  // 提取项目编号
+  const xmNoValues = selectedIndexes.map(idx => {
+    const item = rawData.find(d => d.value === idx)
+    return item ? item.XM_NO : ''
+  }).filter(v => v)
+  const uniqueXmNo = [...new Set(xmNoValues)]
+  form.value.xmNo = uniqueXmNo.join(',')
+}
+
+/*/!*根据项目名称字符串同步选中的索引*!/
+const syncXmIndexesFromString = (xmNameStr) => {
+  if (!xmNameStr || typeof xmNameStr !== 'string') {
+    selectedXmIndexes.value = []
+    return
+  }
+  const names = xmNameStr.split(',').filter(v => v)
+  const rawData = optionlist.value.xmRawData || []
+  const indexes = names.map(name => {
+    const item = rawData.find(d => d.XM_NAME === name)
+    return item ? item.value : null
+  }).filter(v => v !== null)
+  selectedXmIndexes.value = indexes
+}*/
 /*焊材信息选中*/
 const onChange = (value) => {
   const filterOpts = hcList.value.filter((item) => {
-    return item.hcName == value
+    return item.hcId == value
   })
   console.log(">>>>>>>>>>>>>",filterOpts)
   form.value = {...filterOpts[0],
     hcSize: filterOpts[0].hcXh,
-    hcTssx: filterOpts[0].hcBz,
+    hcTssx: filterOpts[0].hcOXh,
     cgNum: filterOpts[0].kcNum,
     cgBk: filterOpts[0].kcBk,
     cgStatus: "0",
@@ -354,6 +507,162 @@ const onChange = (value) => {
   // form.value.hcName = filterOpts[0].hcName
   getOptions()
 }
+async function getOptions() {
+  // 设置加载状态（如果有）
+  // loading.value = true
+
+  try {
+    const Params = {
+      searchValue: "",
+      pageNum: 1,
+      pageSize: 10,
+      listWhere: "0",
+      columnCondi: ""
+    }
+
+    // 使用 try-catch 包裹请求，捕获网络错误
+    let res06, res07, res0s, res01,resxm
+    try {
+      [res06, res07, res0s, res01,resxm] = await Promise.allSettled([
+        HCKYW009_G01_get({ Params }),
+        HCKYW002_G07_get({ ...(queryParams.value || {}) }),
+        HCKYW001_G07_Post(),
+        HCKYW001_G06_Get(),
+        HCKYW001_getProject()
+      ])
+    } catch (requestError) {
+      console.error("请求发送失败:", requestError)
+      // 设置所有选项为默认值
+      setDefaultOptions()
+      // loading.value = false
+      return
+    }
+
+    // 1. 处理焊材列表 (res06)
+    try {
+      if (res06.status === 'fulfilled' && Array.isArray(res06.value?.data)) {
+        const data = res06.value.data
+        hcList.value = data
+
+        const sortedOptions = data.map(item => ({
+          label: `${item.hcName}-${item.hcXh}`,
+          value: item.hcId
+        })).sort((a, b) => a.label.localeCompare(b.label))
+
+        allHcNameOptions.value = sortedOptions
+        optionlist.value.hcNameOptions = [...sortedOptions]
+      } else {
+        throw new Error(res06?.reason || "获取焊材列表数据异常")
+      }
+    } catch (error) {
+      hcList.value = []
+      allHcNameOptions.value = []
+      optionlist.value.hcNameOptions = []
+      console.error("处理焊材列表失败:", error)
+      // 可选：显示用户提示
+      // ElMessage.error("获取焊材列表失败，请刷新重试")
+    }
+
+    // 2. 处理令号 (res07)
+    try {
+      if (res07.status === 'fulfilled' && Array.isArray(res07.value?.data)) {
+        const lhOptions = res07.value.data.map(item => ({
+          label: item.lh,
+          value: item.lh
+        }))
+        optionlist.value.lhOptions = [{ label: "请选择", value: "" }, ...lhOptions]
+      } else {
+        throw new Error(res07?.reason || "获取令号数据异常")
+      }
+    } catch (error) {
+      optionlist.value.lhOptions = [{ label: "请选择", value: "" }]
+      console.error("处理令号失败:", error)
+      // ElMessage.warning("获取令号列表失败，已使用默认选项")
+    }
+
+    // 3. 处理焊材类型 (res0s)
+    try {
+      if (res0s.status === 'fulfilled' && Array.isArray(res0s.value?.data)) {
+        const hcTypeOptions = res0s.value.data.map(item => ({
+          label: item.DICT_LABEL,
+          value: item.DICT_VALUE
+        }))
+        optionlist.value.hcTypeOptions = [{ label: "请选择", value: "" }, ...hcTypeOptions]
+      } else {
+        throw new Error(res0s?.reason || "获取焊材类型数据异常")
+      }
+    } catch (error) {
+      optionlist.value.hcTypeOptions = [{ label: "请选择", value: "" }]
+      console.error("处理焊材类型失败:", error)
+      // ElMessage.warning("获取焊材类型失败，已使用默认选项")
+    }
+
+    // 4. 处理厂家信息 (res01)
+    try {
+      if (res01.status === 'fulfilled' && Array.isArray(res01.value?.data)) {
+        const supNameOptions = res01.value.data.filter(item => item != null).map(item => ({
+          label: item.supName,
+          value: item.supNo
+        }))
+        optionlist.value.supNameOptions = [{ label: "请选择", value: "" }, ...supNameOptions]
+      } else {
+        throw new Error(res01?.reason || "获取厂家信息数据异常")
+      }
+
+    } catch (error) {
+      optionlist.value.supNameOptions = [{ label: "请选择", value: "" }]
+      console.error("处理厂家信息失败:", error)
+      // ElMessage.warning("获取厂家信息失败，已使用默认选项")
+    }
+    // 4. 获取项目信息
+    try {
+      console.log(">>>>>>>",resxm);
+      if (resxm.status === 'fulfilled' && Array.isArray(resxm.value?.data)) {
+        // 存储原始数据用于令号映射
+        optionlist.value.xmRawData = resxm.value.data.map((item,index) => ({
+          value: index,
+          XM_NAME: item.XM_NAME,
+          XM_NO: item.XM_NO,
+          LH: item.LH
+        }))
+        // 下拉选项只显示项目名称
+        const xmOptions = resxm.value.data.map((item,index) => ({
+          label: item.XM_NAME+"_"+item.LH,
+          value: index
+        }))
+        optionlist.value.xmOptions = [ ...xmOptions]
+      } else {
+        throw new Error(resxm?.reason || "获取项目信息数据异常")
+      }
+    } catch (error) {
+      console.error("处理项目信息失败:", error)
+    }
+
+
+
+  } catch (error) {
+    // 捕获所有未被内部处理的错误
+    console.error("getOptions 执行失败:", error)
+    setDefaultOptions()
+    // ElMessage.error("加载选项数据失败，请刷新页面重试")
+  } finally {
+    // 关闭加载状态
+    // loading.value = false
+  }
+}
+
+/**
+ * 设置所有选项为默认值（兜底方案）
+ */
+function setDefaultOptions() {
+  hcList.value = []
+  allHcNameOptions.value = []
+  optionlist.value.hcNameOptions = []
+  optionlist.value.lhOptions = [{ label: "请选择", value: "" }]
+  optionlist.value.hcTypeOptions = [{ label: "请选择", value: "" }]
+  optionlist.value.supNameOptions = [{ label: "请选择", value: "" }]
+}
+/*
 //获取焊材库数据
 async function getOptions() {
   let Params= {
@@ -363,9 +672,16 @@ async function getOptions() {
     "listWhere": "0",
     "columnCondi": ""
   }
+  // 条件下拉数据：特殊属性 + 令号 + 厂家信息，互不影响
+  const [res06, res07, res0s,res01] = await Promise.allSettled([
+    HCKYW009_G01_get({Params}),
+    HCKYW002_G07_get({ ...queryParams.value }),
+    HCKYW001_G07_Post(),
+    HCKYW001_G06_Get()
+  ])
+
   // 获取令号
-  const res07 = await HCKYW002_G07_get({...queryParams.value})
-  const lhOptions = res07.data.map(item => ({
+  const lhOptions = res07.value.data.map(item => ({
     label: item.lh,
     value: item.lh
   }))
@@ -373,12 +689,21 @@ async function getOptions() {
     label: "请选择",
     value: "",
   }, ...lhOptions]
-  const {data} = await HCKYW009_G01_get(Params)
+
+  const data = res06.value.data;
   hcList.value = data|| [];
-  optionlist.value.hcNameOptions = data || [];
+
+  // 构建完整的选项列表并保存
+  allHcNameOptions.value = (data || []).map(item => ({
+    label: item.hcName + "-" + item.hcXh,
+    value: item.hcId
+  }))
+  allHcNameOptions.value =  allHcNameOptions.value.sort((a, b) => a.label.localeCompare(b.label));
+  // 初始化显示所有选项
+  optionlist.value.hcNameOptions = [...allHcNameOptions.value]
 
   //获取类型
-  const reshctype = await HCKYW001_G07_Post()
+  const reshctype = res0s.value
   const hcTypeOptions = reshctype.data.map(item => ({
     label: item.DICT_LABEL,
     value: item.DICT_VALUE
@@ -387,7 +712,21 @@ async function getOptions() {
     label: "请选择",
     value: "",
   }, ...hcTypeOptions]
+  // 获取厂家信息
+  if (res01.status === 'fulfilled') {
+    const supNameOptions = res01.value.data.map(item => ({
+      label: item.supName,
+      value: item.supNo
+    }))
+    optionlist.value.supNameOptions = [{
+      label: "请选择",
+      value: "",
+    }, ...supNameOptions]
+  } else {
+    console.error("获取厂家信息失败:", res01.reason)
+  }
 }
+*/
 
 const data = reactive({
   form: {},
@@ -404,6 +743,7 @@ const data = reactive({
   },
 });
 // ... existing code ...
+const userStorem = useUserStore()
 
 // 一级库列表
 const tableData = ref([])
@@ -567,13 +907,13 @@ const tableColumns = ref([
   },
   {
     billName: "summary",
-    columnCode: "supNo",
-    columnDesc: "供应商编号",
+    columnCode: "hcJsyq",
+    columnDesc: "技术要求",
     columnId: 9,
     columnIsOrdery: 0,
     columnIsQuery: 0,
-    columnName: "供应商编号",
-    columnNameEn: "supNo",
+    columnName: "技术要求",
+    columnNameEn: "hcJsyq",
     columnOrderBy: 9,
     columnSort: "STRING",
     columnState: 1,
@@ -581,7 +921,7 @@ const tableColumns = ref([
     columnUserId: null,
     columnWidth: 150,
     companyId: "000000004",
-    fieldCode: "supNo",
+    fieldCode: "hcJsyq",
     updateId: null,
     sortable: true,
     filterable: true,
@@ -628,7 +968,7 @@ const tableColumns = ref([
     sortable: true,
     filterable: true,
   },
-  {
+  /*{
     billName: "summary",
     columnCode: "createBy",
     columnDesc: "申请人",
@@ -711,7 +1051,7 @@ const tableColumns = ref([
     updateId: null,
     sortable: true,
     filterable: true,
-  }
+  }*/
 ]);
 
 
@@ -761,10 +1101,11 @@ function handleRukuClick(row,index){
   currentRoleId.value = row.roleId;
 
   // 使用深拷贝确保数据独立性
-  //   roleDetail.value = JSON.parse(JSON.stringify(row));
   form.value = {
     ...JSON.parse(JSON.stringify(row)),
   };
+  // 同步选中项目索引
+  syncXmIndexesFromString(row.xmName)
   console.log(">>>>>>>>>>>>>>>>有没有id",row);
   if (!showRightPanel.value && gridLayoutRef.value) {
     gridLayoutRef.value.toggleRightPanel();
@@ -818,10 +1159,12 @@ function resetQuery() {
 /** 新增按钮操作 */
 function handleAdd() {
   isAddMode.value = true;
+  selectedXmIndexes.value = [] // 重置选中项目索引
+  xmSearchKeyword.value = '' // 清空项目检索关键字
   form.value = {
     id: null,
     hcName: "",
-    hcSize: "",
+    hcSize: "Φ",
     hcTssx: "",
     cgNum: 0,
     batchNo: "",
@@ -840,12 +1183,14 @@ function handleAdd() {
     updateBy: "",
     updateTime: "",
     hcTssx:'',
-    status:'0',//0新建、1审核中、2审核通过、3审核拒绝、4已打印
+    xmName: '',
+    lh: '',
+    cgStatus:'0',//0新建、1审核中、2审核通过、3审核拒绝、4已打印
     isCheck:'0',//0不审核1审核
   };
- /* if (!showRightPanel.value && gridLayoutRef.value) {
-    gridLayoutRef.value.toggleRightPanel();
-  }*/
+  /* if (!showRightPanel.value && gridLayoutRef.value) {
+     gridLayoutRef.value.toggleRightPanel();
+   }*/
   gridLayoutRef.value.toggleRightPanel(0);
 }
 
@@ -859,7 +1204,19 @@ function handleUpdate(row) {
     title.value = "修改公告";
   });
 }
-
+// 厂家自动补全建议
+const fetchSupNameSuggestions = (queryString, cb) => {
+  const options = optionlist.value.supNameOptions.filter(item => item.label)
+  const results = queryString
+    ? options.filter(item => item.label.toLowerCase().includes(queryString.toLowerCase()))
+    : options
+  cb(results.map(item => ({ value: item.label, supNo: item.value })))
+}
+// 厂家选中建议项
+const handleSupSelect = (item) => {
+  form.value.supName = item.value
+  form.value.supNo = item.supNo
+}
 // 处理面板切换事件
 const handlePanelToggle = (isOpen) => {
   showRightPanel.value = isOpen;
@@ -911,6 +1268,18 @@ const handlePanelToggle = (isOpen) => {
 const handleSelectionChange = (selection) => {
   console.log("选中行:", selection);
   selectedRows.value = selection;
+  if(selectedRows.value.length==1){
+    const row = selection[0]
+    form.value = {
+      ...JSON.parse(JSON.stringify(row)),
+    };
+    // 同步选中项目索引
+    syncXmIndexesFromString(row.xmName)
+    gridLayoutRef.value.toggleRightPanel("table");
+  }else{
+    gridLayoutRef.value.toggleRightPanel("close");
+  }
+
 };
 // 处理表格选择变化
 const handleColumnChange = (selection) => {
@@ -926,7 +1295,25 @@ const handleCellUpdate = (selection) => {
 const handleSortChange = (selection) => {
   console.log("选中行:", selection);
 };
-
+/*根据令号字符串同步选中的索引*/
+const syncXmIndexesByLh = (lhStr) => {
+  if (!lhStr || typeof lhStr !== 'string') {
+    selectedXmIndexes.value = []
+    return
+  }
+  const lhValues = lhStr.split(',').filter(v => v)
+  console.log(lhValues)
+  const rawData = optionlist.value.xmRawData || []
+  const indexes = []
+  lhValues.forEach(lh => {
+    rawData.forEach(item => {
+      if (item.LH === lh && !indexes.includes(item.value)) {
+        indexes.push(item.value)
+      }
+    })
+  })
+  selectedXmIndexes.value = indexes
+}
 /** 提交按钮 */
 // 审核驳回
 const onSubmit = async (selection) => {
@@ -936,6 +1323,7 @@ const onSubmit = async (selection) => {
       if (valid) {
         const userStore = useUserStore()
         const parms = {
+          ...form.value,
           "id": form.value.cgId,
           "status": selection,
           "userid": userStore.id,
@@ -945,7 +1333,7 @@ const onSubmit = async (selection) => {
             proxy.$modal.msgSuccess("执行成功");
             const index = tableData.value.findIndex(item => item.cgId === form.value.cgId);
             if (index !== -1) {
-              tableData.value[index].cgStatus = selection;
+              tableData.value[index].cgStatus = selection.toString();
             }
           }
         });
@@ -958,6 +1346,7 @@ const onSubmit = async (selection) => {
 };
 
 const submitForm = async () => {
+  console.log("提交前xmName:", form.value);
   proxy.$refs["noticeRef"].validate((valid) => {
     if (valid) {
       if (form.value.id != undefined) {
@@ -980,6 +1369,7 @@ const submitForm = async () => {
       }
     }
   });
+  gridLayoutRef.value.toggleRightPanel();
 };
 
 /** 删除按钮操作 */
@@ -1040,10 +1430,11 @@ const handleRowClick = (row, rowIndex) => {
   currentRoleId.value = row.roleId;
 
   // 使用深拷贝确保数据独立性
-  //   roleDetail.value = JSON.parse(JSON.stringify(row));
   form.value = {
     ...JSON.parse(JSON.stringify(row)),
   };
+  // 同步选中项目索引
+  syncXmIndexesByLh(row.lh)
   if (!showRightPanel.value && gridLayoutRef.value) {
     gridLayoutRef.value.toggleRightPanel();
   }
@@ -1083,7 +1474,7 @@ const handleExportExcel = () => {
       item.cgBk || '',
       item.hcSize || '',
       item.cgNum || '',
-      item.hcTssx || '',
+      item.hcJsyq || '',
       item.supName || ''
     ]);
 
@@ -1211,7 +1602,7 @@ const handleExportPDF = async () => {
                 <td style="border: 1px solid #ddd; padding: 8px;">${item.cgBk || ''}</td>
                 <td style="border: 1px solid #ddd; padding: 8px;">${item.hcSize || ''}</td>
                 <td style="border: 1px solid #ddd; padding: 8px;">${item.cgNum || ''}</td>
-                 <td style="border: 1px solid #ddd; padding: 8px;">${item.hcTssx || ''}</td>
+                 <td style="border: 1px solid #ddd; padding: 8px;">${item.hcJsyq || ''}</td>
                 <td style="border: 1px solid #ddd; padding: 8px;">${item.supName || ''}</td>
               </tr>
             `).join('')}
@@ -1316,6 +1707,10 @@ const tabRightList = ref([
 const changeActiveRightTab = (tab) => {
   activeRightTab.value = tab;
 };
+//类型下拉
+const onChangehcType = (e)=>{
+  console.log(e);
+}
 // 生命周期钩子
 onMounted(() => {
   getList();
@@ -1799,5 +2194,64 @@ onMounted(() => {
 .box-card{
   background:#FFFFFF !important;
   color:#000000;
+}
+/* 指定项目弹出框样式 */
+.xm-select-wrapper {
+  .xm-select-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--el-bg-color-overlay, #1d1e2f);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--el-border-color-lighter, rgba(255,255,255,0.08));
+    margin-bottom: 4px;
+  }
+  .xm-select-all-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding: 0 2px;
+  }
+  .xm-count {
+    font-size: 12px;
+    color: var(--el-color-primary, #409eff);
+  }
+  .xm-select-list {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px 0;
+
+    &::-webkit-scrollbar {
+      width: 5px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 3px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .el-checkbox {
+      display: flex;
+      align-items: center;
+      padding: 5px 8px;
+      margin: 0;
+      border-radius: 4px;
+      transition: background 0.2s;
+
+      &:hover {
+        background: rgba(255,255,255,0.05);
+      }
+      .el-checkbox__label {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+    }
+  }
 }
 </style>

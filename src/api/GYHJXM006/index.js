@@ -121,7 +121,7 @@ export function GYHJXM006_G13_get(params) {
   })
 }
 
-// 获取字典值
+// 使用LH换取体系标准
 export function GYHJXM006_G14_get(params) {
   return request({
     url: "/project/VdGYHJXM006/GYHJXM006_G14_get",

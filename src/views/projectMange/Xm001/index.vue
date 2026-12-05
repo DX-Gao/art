@@ -84,7 +84,6 @@
       storageKey="xm001RightPanelWidth"
       @panel-toggle="handlePanelToggle"
     >
-
       <!-- 左侧面板内容 -->
       <template #left-panel>
         <!-- 自定义表格 -->
@@ -174,7 +173,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="结项时间" >
+                <el-form-item label="结项时间">
                   <el-date-picker
                     v-model="form.xmETime"
                     type="date"
@@ -185,7 +184,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="交付时间" >
+                <el-form-item label="交付时间">
                   <el-date-picker
                     v-model="form.xmSubmitTime"
                     type="date"
@@ -395,7 +394,15 @@ import GridLayout from "@/components/GridLayout/index.vue"
 import AdvancedSearch from "@/components/AdvancedSearch/index.vue"
 import { getToken } from "@/utils/auth"
 // 工具导入
-import { ref, reactive, toRefs, onMounted,onActivated, nextTick, getCurrentInstance } from "vue"
+import {
+  ref,
+  reactive,
+  toRefs,
+  onMounted,
+  onActivated,
+  nextTick,
+  getCurrentInstance,
+} from "vue"
 import { ElNotification, ElMessageBox, ElMessage } from "element-plus"
 import { useI18n } from "vue-i18n"
 import { Search, UploadFilled } from "@element-plus/icons-vue"
@@ -847,7 +854,7 @@ function handleAdd() {
     xmSTime: "",
     xmETime: "",
     xmSubmitTime: "",
-    xmStatus: '未开始',
+    xmStatus: "未开始",
     xmCp: "",
     xmLd: "",
     xmJz: "",
@@ -932,7 +939,7 @@ const submitForm = async () => {
             proxy.$modal.msgError("新增失败：" + err.message)
           })
       }
-    }else {
+    } else {
       proxy.$modal.msgError("表单验证失败,请填写必填项！")
     }
   })

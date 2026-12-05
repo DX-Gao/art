@@ -16,6 +16,17 @@ export function saveColumnList(data) {
     data: data
   })
 }
+
+
+export function updateColumnWidth(data) {
+  return request({
+    url: '/system/lowCode/updateColumnWidth',
+    method: 'post',
+    data: data
+  })
+}
+
+
 // 高级查询 下拉框
 export function getCondiNameList(params) {
   return request({

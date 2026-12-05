@@ -40,6 +40,17 @@
           <div class="icon-item" @click="handleImportTemplate()" title="导入模版">
             <img src="@/assets/header_icons/approve.svg" alt="Add" title="导入模版" />
           </div>
+
+
+          <!-- 导出二维码 -->
+          <div class="icon-item" @click="handleExportQR()" title="导出二维码">
+            <img
+              class="qrcode-export-icon"
+              src="@/assets/header_icons/qrcode_export.svg"
+              alt="导出二维码"
+            />
+          </div>
+
         </div>
       </div>
 
@@ -127,23 +138,21 @@
                 <el-row :gutter="16">
                   <el-col :span="12">
                     <el-form-item label="姓名" prop="hgName">
-                      <el-select
-                        v-model="form.userId"
-                        @change="changeUser($event, userList)"
-                      >
-                        <el-option
-                          :label="item.hgName"
-                          :value="item.userId"
-                          v-for="(item, key) in userList"
-                          :key="key"
-                        />
-                      </el-select>
-                      <!-- <el-input @input="inputxm" v-model="form.hgName" placeholder="请输入焊工姓名" /> -->
+                      <el-autocomplete
+                        v-model="form.hgName"
+                        placeholder="请输入或选择焊工姓名"
+                        clearable
+                        style="width: 100%"
+                        :fetch-suggestions="queryUserNameSuggestions"
+                        :trigger-on-focus="true"
+                        @select="handleUserNameSelect"
+                        @change="handleUserNameChange"
+                      />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="拼音">
-                      <el-input v-model="form.hgEName" placeholder="请输入拼音" />
+                    <el-form-item label="工号">
+                      <el-input v-model="form.hgEmpNo" :disabled="form.classify=='I'" placeholder="请输入工号" />
                     </el-form-item>
                   </el-col>
                 </el-row>
@@ -179,6 +188,7 @@
                         filterable
                         clearable
                         style="width: 100%"
+
                       >
                         <el-option label="I" value="I" />
                         <el-option label="O" value="O" />
@@ -262,6 +272,7 @@
                 </div>
               </div>-->
               <div class="photo-tip">建议尺寸：295×413像素</div>
+              <div @click="lookQR(form)">查看二维码</div>
               <!-- 隐藏的文件上传input -->
               <input
                 type="file"
@@ -423,6 +434,7 @@
     </GridLayout>
     <!-- 进度条 -->
     <ProgressBar ref="progressBar" />
+    <QRCode ref="QRCodeRef" @uploadok="qrUploadok"></QRCode>
   </div>
 </template>
 
@@ -440,11 +452,13 @@ import {
   WelderQual_G12_get,
   WelderQual_G09_get,
   WelderQual_G13_get,
+  WelderQual_G05_export,
 } from "@/api/GYHJZC003/index.js"
 // 引入进度条组件
 import ProgressBar from "@/components/ProgressBar/index.vue"
 import CustomTable from "@/components/CustomTableE/index.vue"
 import GridLayout from "@/components/GridLayout/index.vue"
+import QRCode from "./components/QRCode.vue"
 import * as XLSX from "xlsx"
 import { Upload, Document } from "@element-plus/icons-vue"
 import UserAvatar from "./components/userAvatar.vue"
@@ -455,6 +469,7 @@ const upimg = ref(null)
 const welderInforef = ref(null)
 let currentRow = ref(null)
 const userList = ref([])
+const QRCodeRef = ref(null)
 /**
  * 身份证号校验器
  */
@@ -638,6 +653,7 @@ const changeActiveTab = async tab => {
       tableColumns.value = tableColumns.value.map(val => ({
         ...val,
         filterable: true,
+        sortable:true,
       }))
     }
 
@@ -731,6 +747,7 @@ const changeActiveTab = async tab => {
       tableColumns.value = tableColumns.value.map(val => ({
         ...val,
         filterable: true,
+        sortable:true,
       }))
     }
 
@@ -807,6 +824,13 @@ const uploadok = res => {
   console.log(res)
   if (res.code === 200) {
     form.value.hgPic = res.fileName
+  }
+}
+
+/** 二维码上传成功 */
+const qrUploadok = res => {
+  if (res.code === 200) {
+    form.value.QRUrl = res.fileName
   }
 }
 /** 查询焊工资质一览列表 */
@@ -907,6 +931,7 @@ const handleAdd = async () => {
     rowId: newRowId,
     isadd: true,
     hgPic: "",
+    QRUrl: "",
     hgGyh: "",
     hgName: "",
     hgSex: "",
@@ -934,6 +959,10 @@ const handleAdd = async () => {
 
 /** 保存按钮操作 */
 const handleSave = async () => {
+  // if(!form.value.hgPic){
+  //    ElMessage.error("请先上传照片！")
+  //   return false
+  // }
   welderInforef.value.validate(async valid => {
     if (!valid) return
     console.log("保存方法调用")
@@ -941,6 +970,33 @@ const handleSave = async () => {
       ...form.value,
       certificateList: certificateData.value,
     }
+    if(form.value.classify=='O' && form.value.hgEmpNo==''){
+      ElMessage.error("请输入员工编号")
+      return false
+
+    }
+
+
+
+
+
+    const empNo = String(form.value.hgEmpNo ?? "").trim()
+    if (empNo && !form.value.QRUrl) {
+      try {
+        const qrRes = await QRCodeRef.value?.generateAndUpload(form.value)
+        if (qrRes?.code === 200) {
+          form.value.QRUrl = qrRes.fileName
+        } else {
+          ElMessage.error(qrRes?.msg || "二维码上传失败")
+          return
+        }
+      } catch (error) {
+        console.error("保存前二维码生成失败:", error)
+        ElMessage.error(error?.message || "二维码生成失败，无法保存")
+        return
+      }
+    }
+
     const rs = await WelderQual_G03_save(form.value)
     if (rs.code === 200) {
       ElMessage.success("保存成功")
@@ -1447,6 +1503,18 @@ const handleExport = () => {
   ElMessage.success("导出成功")
 }
 
+// 导出二维码
+const handleExportQR = async () => {
+  let res = await WelderQual_G05_export()
+  ElMessage.success("导出成功")
+  const url = URL.createObjectURL(res)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = `焊工二维码.xlsx`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 /**
  * 将Excel导入的数据转换为焊工资质表格所需格式
  */
@@ -1876,14 +1944,61 @@ const getWelderQualUser = async () => {
   }
 }
 
-const changeUser = (row, list) => {
-  console.log(row, "row,list", list)
+const queryUserNameSuggestions = (queryString, cb) => {
+  const list = Array.isArray(userList.value) ? userList.value : []
+  const keyword = String(queryString ?? "").trim().toLowerCase()
+  const results = keyword
+    ? list.filter(item => String(item?.hgName ?? "").toLowerCase().includes(keyword))
+    : list
 
-  let rowData = list.find(item => item.userId == row)
+  cb(
+    results.map(item => ({
+      value: item.hgName,
+      userId: item.userId,
+      hgName: item.hgName,
+      hgEmpNo: item.hgEmpNo,
+    })),
+  )
+}
+
+const applySelectedUser = rowData => {
+  if (!rowData) return
+  form.value.userId = rowData.userId
   form.value.hgName = rowData.hgName
   form.value.hgEmpNo = rowData.hgEmpNo
-
   inputxm(rowData.hgName)
+}
+
+const handleUserNameSelect = item => {
+  applySelectedUser(item)
+}
+
+const handleUserNameChange = value => {
+  const name = String(value ?? "").trim()
+  form.value.hgName = name
+  const rowData = userList.value.find(item => item.hgName === name)
+  if (rowData) {
+    form.value.userId = rowData.userId
+    form.value.hgEmpNo = rowData.hgEmpNo
+  } else {
+    form.value.userId = ""
+  }
+  inputxm(name)
+}
+
+
+
+const lookQR = async row => {
+  try {
+    await welderInforef.value.validate()
+  } catch {
+    return
+  }
+
+  const uploaded = await QRCodeRef.value?.open(row)
+  if (uploaded) {
+    handleSave()
+  }
 }
 </script>
 <style>
@@ -2576,6 +2691,11 @@ const changeUser = (row, list) => {
   }
 
   img {
+    width: 24px;
+    height: 24px;
+  }
+
+  img.qrcode-export-icon {
     width: 24px;
     height: 24px;
   }

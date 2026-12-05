@@ -1,5 +1,10 @@
 import { computed, ref } from "vue"
-import { aggregateParentBaseMaterialFromChildren } from "../utils/parseBaseMaterialInput"
+import {
+  aggregateParentBaseMaterialFromChildren,
+  formatBaseMaterialForInput,
+  replaceLastBaseMaterialInInput,
+} from "../utils/parseBaseMaterialInput"
+import { sortNdtReqItems } from "../utils/sortNdtReq.js"
 
 const MAX_BASE_MATERIAL_COUNT = 3
 const MAX_HC_MATERIAL_COUNT = 4
@@ -62,16 +67,23 @@ export function useNodeListOptions({
   ElMessage,
   syncNodeFamilyFields,
   clearBaseMaterialInput,
+  getBaseMaterialInput,
+  setBaseMaterialInput,
+  commitBaseMaterialFromSidebar,
 }) {
-  // 焊材与无损检测要求的待选列表。
+  // 焊材、无损检测要求、焊接方法的待选列表。
   const hcMaterialList = ref([])
   const ndtList = ref([])
+  const weldProcessList = ref([])
 
   // 当前是否处于焊材编辑态。
   const isEditHcMaterial = computed(() => editRowType.value.name === "hcMaterial")
 
   // 当前是否处于无损检测要求编辑态。
   const isEditNdtReq = computed(() => editRowType.value.name === "ndtReq")
+
+  // 当前是否处于焊接方法编辑态。
+  const isEditWeldProcess = computed(() => editRowType.value.name === "weldProcess")
 
   // 根据当前编辑字段返回数组型单元格的配置，便于统一复用逻辑。
   function getOptionCellConfig(field = editRowType.value.name) {
@@ -88,36 +100,46 @@ export function useNodeListOptions({
         optionsRef: ndtList,
         fetchOptions: getNdtList,
       },
+      weldProcess: {
+        field: "weldProcess",
+        selectedRef: hjactive,
+        optionsRef: weldProcessList,
+        fetchOptions: loadWeldProcessOptionsForRow,
+      },
     }
 
     return optionCellConfigMap[field] || null
   }
 
-  // 当前编辑字段对应的已选列表。
+  // 当前编辑字段对应的已选列表。无损检测按 VT、RT、UT、MT、PT 排在前面。
   const currentSelectedOptionList = computed(() => {
     const config = getOptionCellConfig()
-    return config ? config.selectedRef.value : []
+    const list = config ? config.selectedRef.value : []
+    return config?.field === "ndtReq" ? sortNdtReqItems(list) : list
   })
 
-  // 当前编辑字段对应的待选列表。
+  // 当前编辑字段对应的待选列表。无损检测按 VT、RT、UT、MT、PT 排在前面。
   const currentOptionList = computed(() => {
     const config = getOptionCellConfig()
-    return config ? config.optionsRef.value : []
+    const list = config ? config.optionsRef.value : []
+    return config?.field === "ndtReq" ? sortNdtReqItems(list) : list
   })
 
   // 切换编辑单元格时清空数组型字段的已选状态，避免串数据。
   function clearOptionSelections() {
     selectHcMaterial.value = []
     selectNdtReq.value = []
+    hjactive.value = []
   }
 
-  // 打开焊材/无损检测编辑态时，初始化已选值并重新拉取待选数据。
+  // 打开数组型字段编辑态时，初始化已选值并重新拉取待选数据。
   async function openOptionCellEditor(field, row) {
     const config = getOptionCellConfig(field)
     if (!config) return
 
     EditActive.value = 2
-    config.selectedRef.value = Array.isArray(row?.[field]) ? [...row[field]] : []
+    const selected = Array.isArray(row?.[field]) ? [...row[field]] : []
+    config.selectedRef.value = field === "ndtReq" ? sortNdtReqItems(selected) : selected
     await config.fetchOptions(row)
   }
 
@@ -164,26 +186,41 @@ export function useNodeListOptions({
     BaseModel.value.specsRest = specs.slice(15)
   }
 
-  // 根据令号获取焊接方法列表，并区分前端展示名称与提交名称。
-  async function loadWeldMethodOptions() {
+  // 根据令号/工艺规程获取焊接方法列表，并区分前端展示名称与提交名称。
+  async function loadWeldProcessOptions(wpsNo = "") {
     const currentLH = String(LH?.value ?? "").trim()
     if (!currentLH) {
       hjList.value = []
+      weldProcessList.value = []
       return
     }
 
-    const { data } = await getWeldMethodOptions({ LH: currentLH })
+    const params = { LH: currentLH }
+    const normalizedWpsNo = String(wpsNo ?? "").trim()
+    if (normalizedWpsNo) {
+      params.wpsNo = normalizedWpsNo
+    }
+
+    const { data } = await getWeldMethodOptions(params)
     hjList.value = Array.isArray(data)
       ? data.map(item => ({
           label: item?.hjEName || item?.hjName || "",
           value: item?.hjName || "",
         }))
       : []
+    weldProcessList.value = hjList.value
+      .map(item => String(item?.value ?? "").trim())
+      .filter(Boolean)
+    removeSelectedCurrentOptionsFromList(getOptionCellConfig("weldProcess"))
+  }
+
+  async function loadWeldProcessOptionsForRow(row) {
+    await loadWeldProcessOptions(String(row?.wpsNo ?? "").trim())
   }
 
   const getWeldMethodList = createOptionsLoader(
     () => LH?.value,
-    loadWeldMethodOptions,
+    () => loadWeldProcessOptions(),
   )
 
   // 根据令号获取焊材待选项，并剔除当前已选值。
@@ -209,7 +246,7 @@ export function useNodeListOptions({
     const { data } = await getNdtReqOptions({
       LH: LH?.value,
     })
-    ndtList.value = Array.isArray(data) ? data : []
+    ndtList.value = sortNdtReqItems(Array.isArray(data) ? data : [])
     removeSelectedCurrentOptionsFromList(getOptionCellConfig("ndtReq"))
   }
 
@@ -270,6 +307,9 @@ export function useNodeListOptions({
     }
 
     config.selectedRef.value.push(optionText)
+    if (config.field === "ndtReq") {
+      config.selectedRef.value = sortNdtReqItems(config.selectedRef.value)
+    }
     config.optionsRef.value = config.optionsRef.value.filter(
       item => String(item ?? "").trim() !== optionText,
     )
@@ -292,6 +332,10 @@ export function useNodeListOptions({
     )
     if (!exists) {
       config.optionsRef.value.unshift(optionText)
+    }
+    if (config.field === "ndtReq") {
+      config.selectedRef.value = sortNdtReqItems(config.selectedRef.value)
+      config.optionsRef.value = sortNdtReqItems(config.optionsRef.value)
     }
 
     syncCurrentOptionToRow(config)
@@ -331,54 +375,41 @@ export function useNodeListOptions({
     return parentRow
   }
 
-  // 左侧双击待选项的统一入口：数组型字段直接加入，母材字段仅记录牌号。
+  // 左侧点选母材：末尾有逗号就拼接；已有多条且末尾无逗号时只替换最后一条。
   function selectbase(val) {
     if (getOptionCellConfig()) {
       addCurrentOptionItem(val)
       return
     }
 
-    selectBaseModel.value = String(val ?? "").trim()
+    const grade = String(val ?? "").trim()
+    selectBaseModel.value = grade
     selectbaseType.value = ""
-    syncBaseSpecsByGrade(selectBaseModel.value)
-    changeJtModel(selectbaseType.value)
+    syncBaseSpecsByGrade(grade)
+    if (!grade) return
+
+    setBaseMaterialInput?.(
+      replaceLastBaseMaterialInInput(getBaseMaterialInput?.(), grade),
+    )
   }
 
-  // 选择规格后与牌号拼成完整母材，并写回当前编辑行。
+  // 选择规格后与牌号拼成完整母材，写入编辑框并自动提交，可继续选下一条规格。
   function changeJtModel(val) {
-    selectbaseType.value = val
+    const spec = String(val ?? "").trim()
+    selectbaseType.value = spec
     if (!selectBaseModel.value) {
       return ElMessage.warning("请先选择母材牌号")
     }
-    const newValue = `${selectBaseModel.value ?? ""} ${val ?? ""}`.trim()
-    if (!newValue) return
+    if (!spec) return
 
-    const isExist = selectBaseMaterial.value.some(
-      item => String(item ?? "").trim() === newValue,
+    const formatted = formatBaseMaterialForInput(
+      `${selectBaseModel.value ?? ""} ${spec}`.trim(),
+    )
+    setBaseMaterialInput?.(
+      replaceLastBaseMaterialInInput(getBaseMaterialInput?.(), formatted),
     )
 
-    if (isExist) {
-      ElMessage.warning("当前所选信息已存在")
-      return
-    }
-
-    if (selectBaseMaterial.value.length >= MAX_BASE_MATERIAL_COUNT) {
-      ElMessage.warning(`母材最多选择${MAX_BASE_MATERIAL_COUNT}个`)
-      return
-    }
-
-    selectBaseMaterial.value.push(newValue)
-    clearBaseMaterialInput?.()
-    const { name } = editRowType.value
-    const targetRow = getEditTargetRow()
-    if (targetRow && name) {
-      targetRow[name] = selectBaseMaterial.value
-      if (name === "baseMaterial") {
-        refreshParentBaseMaterialSummary(targetRow)
-      } else {
-        syncNodeFamilyFields?.(targetRow)
-      }
-    }
+    commitBaseMaterialFromSidebar?.()
   }
 
   // 双击删除已选母材，并同步回当前编辑行。
@@ -407,8 +438,13 @@ export function useNodeListOptions({
     syncBaseSpecsByGrade("")
   }
 
-  // 双击焊接方法时切换选中状态，并回写到当前编辑行。
+  // 双击焊接方法待选项时加入已选（与焊材/无损检测一致，由 selectbase 统一入口处理）。
   function selectHj(val) {
+    if (getOptionCellConfig("weldProcess")) {
+      addCurrentOptionItem(val, getOptionCellConfig("weldProcess"))
+      return
+    }
+
     const weldName = String(val ?? "").trim()
     if (!weldName) return
 
@@ -430,8 +466,10 @@ export function useNodeListOptions({
   return {
     hcMaterialList,
     ndtList,
+    weldProcessList,
     isEditHcMaterial,
     isEditNdtReq,
+    isEditWeldProcess,
     currentSelectedOptionList,
     currentOptionList,
     getOptionCellConfig,
@@ -442,6 +480,7 @@ export function useNodeListOptions({
     getWeldMethodList,
     getHcMaterialOptions,
     getNdtList,
+    loadWeldProcessOptionsForRow,
     resetOptionsFetchCache,
     syncCurrentOptionToRow,
     addCurrentOptionItem,

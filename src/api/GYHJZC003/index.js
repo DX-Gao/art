@@ -100,6 +100,18 @@ export function WelderQual_G13_get(params = {}) {
 }
 
 
+// 导出接口
+export function WelderQual_G05_export(params) {
+  return request({
+    url: "/project/WelderQual/WelderQual_G05_export",
+    method: 'post',
+    data: params,
+    responseType: 'blob'
+  });
+}
+
+
+
 
 /*
 // 1.TSG

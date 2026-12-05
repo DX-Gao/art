@@ -971,7 +971,7 @@ const submitForm = () => {
 
       if (isAddMode.value) {
         // 新增模式
-        console.log("11", editForm.value);
+        // console.log("11", editForm.value);
         response = await addWorker(editForm.value);
         if (response && response.code === 200) {
           ElMessage.success("新增人员成功！");

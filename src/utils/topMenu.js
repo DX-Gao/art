@@ -57,14 +57,24 @@ export function findValidRouteFromChildren(children = []) {
   return findValidRoute(children)
 }
 
+export function extractRouterList(res) {
+  const data = res?.data ?? res
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.data)) return data.data
+  if (Array.isArray(data?.routers)) return data.routers
+  if (Array.isArray(data?.rows)) return data.rows
+  return []
+}
+
 export function parseTopMenusFromRouters(routerData = [], options = {}) {
   const { resolveIcon = resolveTopMenuIcon } = options
+  const list = extractRouterList(routerData)
 
-  if (!Array.isArray(routerData) || routerData.length === 0) {
+  if (!Array.isArray(list) || list.length === 0) {
     return []
   }
 
-  return routerData.map(item => {
+  return list.map(item => {
     const iconPath =
       item.meta && item.meta.icon
         ? resolveIcon(item.meta.icon)

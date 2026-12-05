@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div style="display: flex; height: 100%">
     <!-- 接头编号选择区 -->
     <div class="main-left" v-if="!collapsed && EditActive === 1">

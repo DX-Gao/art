@@ -1,7 +1,7 @@
 export const HF_NO_ERROR_TIP =
-  "支持：中文/大写英文，格式如 A1、接头1、焊缝1、张三(Q1)、A1(任意备注)、A1+S1、A1~A10，多编号用逗号分隔"
+  "支持：中文/大写英文，格式如 A1、A1-1、接头1、张三(Q1)、A1+S1、A1-1+S1/2/3、A1~A10，多编号用逗号分隔"
 
-const HF_CODE_WITH_DIGIT_REG = /^[\u4e00-\u9fa5A-Z]+\d+$/
+const HF_CODE_WITH_DIGIT_REG = /^[\u4e00-\u9fa5A-Z]+\d+(?:-\d+)*$/
 const HF_PURE_CHINESE_REG = /^[\u4e00-\u9fa5]+$/
 const HF_PAREN_BASE_FORBIDDEN_REG = /[(),~]/
 
@@ -17,6 +17,26 @@ export function normalizeHfSymbols(raw) {
     .replace(/[\uFF5E\u301C]/g, "~")
     .replace(/\uFF08/g, "(")
     .replace(/\uFF09/g, ")")
+}
+
+/** S1/2/3 → S1,S2,S3；A3-1/2 → A3-1,A3-2 */
+export function expandSlashSeries(token = "") {
+  const parts = String(token ?? "")
+    .split("/")
+    .map(item => item.trim())
+    .filter(Boolean)
+  if (parts.length <= 1) return parts
+
+  const first = parts[0]
+  const prefixMatch = first.match(/^(.*?)(\d+)$/)
+  if (!prefixMatch) return parts
+
+  const prefix = prefixMatch[1]
+  return parts.map((part, index) => {
+    if (index === 0) return part
+    if (/^\d+$/.test(part)) return `${prefix}${part}`
+    return part
+  })
 }
 
 export function getHfParenMatch(item) {
@@ -78,6 +98,11 @@ export function isValidHfGeneral(value) {
   return HF_GENERAL_WELD_REG.test(text)
 }
 
+function isValidHfSuffixToken(value = "") {
+  const text = String(value ?? "").trim()
+  return isValidHfCode(text) || isValidHfWithParen(text) || isValidHfGeneral(text)
+}
+
 export function isValidHfCompound(item) {
   const parts = String(item ?? "")
     .trim()
@@ -85,14 +110,11 @@ export function isValidHfCompound(item) {
   if (parts.length !== 2) return false
 
   const [baseCode, suffixText] = parts
-  const suffixList = suffixText.split("/")
+  const suffixList = expandSlashSeries(suffixText)
   return (
     isValidHfBaseCode(baseCode) &&
     suffixList.length > 0 &&
-    suffixList.every(suffix => {
-      const text = suffix.trim()
-      return isValidHfCode(text) || isValidHfWithParen(text) || isValidHfGeneral(text)
-    })
+    suffixList.every(suffix => isValidHfSuffixToken(suffix))
   )
 }
 

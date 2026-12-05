@@ -168,21 +168,25 @@
 </template>
 
 <script setup>
+import { ElMessage } from "element-plus"
 import { ref, reactive, computed, nextTick, watch, onMounted, onUnmounted } from "vue"
 import Sortable from "sortablejs"
 import { Search } from "@element-plus/icons-vue"
 import {
   getStoredColumns,
   saveColumns,
+
   applyColumnOrder,
   clearColumns,
 } from "@/utils/tableColumnManager"
-import { getColumnList, saveColumnList } from "@/api/demo.js"
+import { getColumnList, saveColumnList , updateColumnWidth} from "@/api/demo.js"
 import useAppStore from "@/store/modules/app"
 const treeProps = reactive({
   children: "children",
   checkStrictly: true,
 })
+const labelWidth = ref(null)
+const labelId = ref(null)
 const props = defineProps({
   data: {
     type: Array,
@@ -325,6 +329,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  typeName: {
+    type: String,
+    required: '',
+  },
+
+
+
 })
 const appStore = useAppStore()
 // 未指定高度时，根据顶部导航栏的显示状态计算页面表格高度。
@@ -668,6 +679,26 @@ const saveColumn = async () => {
       }),
     ),
   )
+
+   if(props.typeName){
+    let params = {
+      "columnId": labelId.value,
+      "columnWidth": labelWidth.value
+    }
+    console.log(internalColumns.value,'1111111111111111111111',props.typeName)
+    const res = await updateColumnWidth(params)
+     if (res.code == 200) {
+    ElMessage.success(res.data);
+    console.log("列顺序已保存：", res)
+  } else {
+    ElMessage.error(res.message)
+  }
+
+    return false
+  }
+
+
+
   const res = await saveColumnList({ vdSysColumnUserinfoDto: data })
   if (res.code == 200) {
     // ElMessage.success("列顺序已保存");
@@ -879,8 +910,9 @@ const getRowKey = row => {
   }
 
   if (row && typeof row === "object") {
+    const wpsKey = [row.wpsNo, row.wpsRev].filter(value => value != null && value !== "").join("_")
     const fallbackKey =
-      row.wpsNo ||
+      wpsKey ||
       row.qualificationItem ||
       row.welderNo ||
       row.hfNo ||
@@ -976,7 +1008,11 @@ const handleHeaderDragEnd = (newWidth, oldWidth, column, event) => {
   internalColumns.value.forEach(ele => {
     if (ele.columnName === column.label) {
       ele.columnWidth = newWidth
-      console.log("列宽已调整:", ele.columnWidth)
+
+       labelWidth.value =  ele.columnWidth;
+      labelId.value = ele.columnId;
+
+      console.log("列宽已调整:", ele.columnWidth,ele.columnId)
     }
   })
   console.log("列宽已调整:", internalColumns.value)

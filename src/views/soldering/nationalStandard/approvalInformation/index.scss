@@ -1,0 +1,121 @@
+.dict-container {
+  padding: 10px;
+  background-color: #272f38;
+  border-radius: 8px;
+  height: calc(100vh - 123px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+
+  .header-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .table-container {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+
+    :deep(.custom-table-container) {
+      height: 100%;
+    }
+  }
+}
+
+.custom-header {
+  flex: 1;
+
+  :deep(.right-icons) {
+    display: none !important;
+  }
+
+  :deep(.search-btn) {
+    border-radius: 8px;
+    background: #3f444d;
+    box-shadow: -2px 2px 2px 0px rgba(255, 255, 255, 0.25) inset,
+      -2px -2px 8.2px 0px rgba(59, 68, 81, 0.75), 2px 2px 4px 0px rgba(0, 0, 0, 0.75);
+
+    &:hover {
+      transform: translateY(1px);
+      background: #454a52;
+    }
+
+    &:active {
+      background-color: #333a44;
+      box-shadow: -2px 2px 2px 0px rgba(255, 255, 255, 0.15) inset,
+        -1px -1px 4px 0px rgba(59, 68, 81, 0.5), 1px 1px 2px 0px rgba(0, 0, 0, 0.5);
+    }
+  }
+}
+
+:deep(.no-border-input) {
+  width: 100%;
+
+  .el-input__wrapper {
+    box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+      2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset !important;
+    border: none !important;
+    background-color: #f0f0f3;
+
+    &:hover {
+      box-shadow: -2px -2px 5px 0px rgba(255, 255, 255, 0.5) inset,
+        2px 2px 5px 0px rgba(0, 0, 0, 0.2) inset !important;
+    }
+  }
+
+  .el-input__inner {
+    border: none !important;
+  }
+}
+
+:deep(.el-select) {
+  width: 100%;
+
+  .el-select__wrapper,
+  .el-select__selected-item,
+  .el-select__placeholder,
+  .el-select__input,
+  .el-select__input-wrapper input,
+  .el-select__selected-item span {
+    color: #000 !important;
+  }
+
+  .el-select__selected-item {
+    background-color: transparent !important;
+  }
+
+  .el-tag {
+    --el-tag-bg-color: #e8eaf0;
+    --el-tag-border-color: #d5d8e0;
+    --el-tag-text-color: #303133;
+    background-color: #e8eaf0 !important;
+    border-color: #d5d8e0 !important;
+    color: #303133 !important;
+
+    .el-tag__content,
+    .el-tag__close {
+      color: #303133 !important;
+    }
+
+    .el-tag__close:hover {
+      background-color: #c0c4cc !important;
+      color: #fff !important;
+    }
+  }
+
+  .el-select__placeholder.is-transparent {
+    color: #000 !important;
+  }
+}
+
+.el-select__wrapper,
+:deep(.el-select.el-select--default .el-select__wrapper) {
+  background-color: #f1f1f4 !important;
+  color: #000 !important;
+}

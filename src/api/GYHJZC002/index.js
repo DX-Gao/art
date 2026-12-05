@@ -1,5 +1,65 @@
 import request from "@/utils/request"
 
+// 根据 WPS 主键导出 Excel 文件流。
+export function WPS_G18_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G18_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 导出美标手工焊 WPS Excel 文件流。
+export function WPS_G19_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G19_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 导出美标堆焊 WPS Excel 文件流。
+export function WPS_G20_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G20_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 导出欧标 WPS Excel 文件流。
+export function WPS_G22_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G22_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 导出船标 WPS Excel 文件流。
+export function WPS_G21_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G21_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
+// 导出美标管板焊 WPS Excel 文件流。
+export function WPS_G23_post(data) {
+  return request({
+    url: "/project/WPS/WPS_G23_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}
+
 // get wps list
 export function WPS_G01_POST(params) {
   return request({
@@ -59,11 +119,14 @@ export function WPS_G04_post(params) {
 }
 
 // 导入
-export function WPS_G08_post(params) {
+export function WPS_G08_post(data) {
   return request({
     url: "/project/WPS/WPS_G08_post",
     method: "post",
-    data: params,
+    data,
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
   })
 }
 

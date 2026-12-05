@@ -7,6 +7,7 @@
           v-for="item in displayQualificationItems"
           :key="`${item.type}-${item.value}`"
           class="qualified-item"
+          :class="{ active: activeQualifiedItem === item.value }"
           @click="toggleActiveQualifiedItem(item.value)"
         >
           <span class="qualified-text">
@@ -16,6 +17,13 @@
               item.welderNamesText
             }}</span>
           </span>
+          <button
+            type="button"
+            class="qualified-item__remove"
+            title="删除"
+            aria-label="删除"
+            @click.stop="removeQualifiedItem(item.value)"
+          />
         </div>
         <div v-if="!displayQualificationItems.length" class="qualified-empty">
           暂无选择
@@ -54,7 +62,7 @@
                 collapse-tags
                 collapse-tags-tooltip
                 tag-tooltip
-                placeholder="焊接位置"
+                placeholder="母材"
               >
                 <template #default="{ item }">
                   <div class="option-item">
@@ -98,7 +106,7 @@
                 :fit-input-width="false"
                 scrollbar-always-on
                 popper-class="x-scroll-select-v2-popper"
-                multiple
+
                 filterable
                 clearable
                 collapse-tags
@@ -220,7 +228,8 @@ import {
   getQuotaList,
   getQuotaWelderList,
   getHJPositionOptions,
-  GYHJXM013_G34_get
+  GYHJXM013_G34_get,
+  GYHJXM013_G35_post
 } from "@/api/GYHJXM013/index.js"
 
 const props = defineProps({
@@ -235,9 +244,9 @@ const { proxy } = getCurrentInstance()
 // const { gy_weldingposition } = proxy.useDict("gy_weldingposition")
 const createInitialForm = () => ({
   weldMethod: "", // 焊接方法
-  baseMaterial: "",
-  materialType: "",
-  testPosition: [],
+  baseMaterial: [],
+  materialType: [],
+  testPosition: '',
 })
 
 const quotaFormRef = ref(null)
@@ -265,7 +274,18 @@ const LH = ref("")
 LH.value = String(route.query?.orderNumber ?? "").trim()
 
 const weldMethodOptions = computed(() => {
-  return props.panelRowData?.weldProcess || []
+  const raw = props.panelRowData?.weldProcess || []
+  const list = Array.isArray(raw) ? raw : [raw]
+  const seen = new Set()
+  return list.reduce((result, item) => {
+    const text = String(item ?? "").trim()
+    if (!text) return result
+    const method = text.includes("-") ? text.split("-")[0].trim() : text
+    if (!method || seen.has(method)) return result
+    seen.add(method)
+    result.push(method)
+    return result
+  }, [])
 })
 
 function normalizeListResponse(res) {
@@ -307,7 +327,7 @@ const columns = [
 ]
 
 const welderColumns = [
-  { columnName: "焊工编号", columnCode: "welderNo" },
+  { columnName: "焊工钢印号", columnCode: "welderNo" },
   { columnName: "焊工姓名", columnCode: "welderName" },
   { columnName: "取证日期", columnCode: "qzDate" },
   { columnName: "有效日期", columnCode: "sxDate" },
@@ -350,6 +370,30 @@ function normalizeRowText(value) {
   return String(value ?? "").trim()
 }
 
+function normalizeBaseMaterialList(value) {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item ?? "").trim()).filter(Boolean)
+  }
+  return String(value ?? "")
+    .split(/[,，]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+function normalizeRecWpqValue(value) {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item ?? "").trim()).filter(Boolean)
+  }
+  return String(value ?? "")
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+function syncSelectedQualificationItemsFromRow(row) {
+  selectedQualificationItems.value = normalizeRecWpqValue(row?.recWpq)
+}
+
 function filterTableDataByQualification() {
   const keyword = String(searchValue.value ?? "")
     .trim()
@@ -368,29 +412,36 @@ function filterTableDataByQualification() {
 }
 
 function buildQueryParams() {
-  const testPositionValues = Array.isArray(form.testPosition) ? form.testPosition : []
+  const testPositionValues =form.testPosition?? '' // Array.isArray(form.testPosition) ? form.testPosition : []
   // 处理weldMethod，若存在+号，则将其分割两块
-  let weldMethodValues = String(form.weldMethod ?? "").split("+")
+  let weldMethodValues = form.weldMethod
   return {
     keyWord: searchValue.value,
-    weldMethod: weldMethodValues.join(","),
-    baseMaterial: form.baseMaterial,
+    weldMethod: weldMethodValues.includes('-') ? weldMethodValues.split('-')[0] : weldMethodValues,
+    baseMaterial: normalizeBaseMaterialList(form.baseMaterial),
     materialType: form.materialType,
     testPosition: testPositionValues
-      .map(value => String(value ?? "").trim())
-      .filter(Boolean)
-      .join(","),
+    //testPositionValues
+      // .map(value => String(value ?? "").trim())
+      // .filter(Boolean)
+      // .join(","),
   }
 }
 
 async function fetchQuotaList() {
   loading.value = true
+
+
   try {
-    const res = await getQuotaList(buildQueryParams())
+    let params = {
+      ...buildQueryParams(),
+      lh: LH.value,
+    }
+    const res = await getQuotaList(params)
     const rows = normalizeListResponse(res)
     allTableData.value = rows.map((item, index) => ({
       ...item,
-      specifiedCertificate: Boolean(item?.specifiedCertificate),
+      specifiedCertificate:false, //Boolean(item?.specifiedCertificate),
       welderCount: Number(
         item?.welderCount ?? item?.welderNum ?? item?.welderTotal ?? (index % 5) + 1,
       ),
@@ -498,9 +549,11 @@ function handleRowClick(row) {
 
 function handleWelderSelectionChange(selection) {
   currentWelderSelectedRows.value = Array.isArray(selection) ? selection : []
+  console.log("111111111111111111111111111111", selection)
 }
 
 async function handleWelderClick(row) {
+  console.log(row,'aaaaaaaaaaaaaaaaaaaaa')
   const qualificationItem = String(row?.qualificationItem ?? "").trim()
   if (!qualificationItem) {
     ElMessage.warning("未找到资质项")
@@ -520,9 +573,9 @@ async function handleWelderClick(row) {
     const targetRow = welderTableData.value.find(
       row => String(row.id) === String(item.id),
     )
-    if (targetRow) {
-      welderTableRef.value?.toggleRowSelection?.(targetRow, true)
-    }
+    // if (targetRow) {
+    //   welderTableRef.value?.toggleRowSelection?.(targetRow, true)
+    // }
   })
 }
 
@@ -540,20 +593,35 @@ function handleWelderConfirm() {
   if (targetRow) {
     targetRow.welderCount = currentWelderSelectedRows.value.length
   }
+
+
+  if (targetRow) {
+    targetRow.HG_NAME = currentWelderSelectedRows.value.map(item => item.welderName).join(",")
+  }
+
+
+
   filterTableDataByQualification()
   welderDialogVisible.value = false
 }
 
 function removeQualifiedItem(item) {
+  const targetItem = String(item ?? "").trim()
+  if (!targetItem) return
+
   selectedQualificationItems.value = selectedQualificationItems.value.filter(
-    current => current !== item,
+    current => current !== targetItem,
   )
+  if (activeQualifiedItem.value === targetItem) {
+    activeQualifiedItem.value = ""
+  }
+  delete selectedWeldersMap[targetItem]
+  delete specifiedCertificateMap[targetItem]
   syncQualifiedItemsToForm()
   emits("remove-qualification", {
     targetRow: props.panelRowData,
-    qualificationItem: item,
+    qualificationItem: targetItem,
   })
-  delete selectedWeldersMap[item]
 }
 
 async function handleSearch() {
@@ -575,15 +643,18 @@ function handleReset() {
 }
 
 const activeMethods = ref("")
-function handleMethodClick(name) {
+async function handleMethodClick(name) {
   activeMethods.value = name
   form.weldMethod = name
-  fetchQuotaList()
+  await getGYHJXM013_G35_post()
+  await fetchQuotaList()
+
 }
 
 watch(
   [
     () => props.panelRowData?.id,
+    () => normalizeRecWpqValue(props.panelRowData?.recWpq).join(","),
     () => normalizeRowText(props.panelRowData?.weldProcess),
     () => normalizeRowText(props.panelRowData?.baseMaterial),
     () => normalizeRowText(props.panelRowData?.hcMaterial),
@@ -604,7 +675,7 @@ watch(
     }
 
     const weldMethodText = normalizeRowText(row.weldProcess)
-    const baseMaterialText = normalizeRowText(row.baseMaterial)
+    const baseMaterialList = normalizeBaseMaterialList(row.baseMaterial)
     const materialTypeText = normalizeRowText(row.hcMaterial)
     // 截取焊材前半段，并去重
     let materialTypeTextVal = [
@@ -615,7 +686,7 @@ watch(
           .filter(Boolean),
       ),
     ].join(",")
-    selectedQualificationItems.value = []
+    syncSelectedQualificationItemsFromRow(row)
     clearSelectedWeldersMap()
     clearSpecifiedCertificateMap()
     activeQualifiedItem.value = ""
@@ -628,15 +699,15 @@ watch(
         ? row.weldProcess[0] || weldMethodText
         : weldMethodText
       form.weldMethod = firstWeldMethod
-      activeMethods.value = firstWeldMethod
+      activeMethods.value = firstWeldMethod.includes('-') ? firstWeldMethod.split('-')[0] : firstWeldMethod
     }
 
-    if (baseMaterialText) {
-      form.baseMaterial = baseMaterialText
+    if (baseMaterialList.length) {
+      form.baseMaterial = baseMaterialList
     }
 
     if (materialTypeTextVal) {
-      form.materialType = materialTypeTextVal
+      // form.materialType = materialTypeTextVal
     }
   },
   { immediate: true },
@@ -657,14 +728,56 @@ async function getPositionDataWithUnit() {
 async function getGYHJXM013_G34_get() {
   const res = await GYHJXM013_G34_get({LH:LH.value})
   if (res.code === 200) {
+    baseMaterialposition.value = res.data.baseMaterial.map(item => ({
+      label: item,
+      value: item,
+    }))
+
+    materialTypeposition.value= res.data.weldMaterial.map(item => ({
+      label: item,
+      value: item,
+    }))
 
   }
 }
 
-onMounted(() => {
-  fetchQuotaList()
-  getPositionDataWithUnit()
-  //getGYHJXM013_G34_get()
+async function getGYHJXM013_G35_post() {
+  const arr = props.panelRowData.baseMaterial
+
+let list = []
+
+if (arr.length > 0 && arr[0]) {
+  // 先按 ; 分割，取前面 Q 开头部分
+  const qStr = arr[0].split(';')[0]
+  // 按中英文逗号分割
+  list = qStr.split(/[,，]/).map(s => s.trim())
+}
+let wpsData = props.panelRowData.wpsNo.split('/')
+
+  let params = {
+    LH:LH.value,
+    "mucai": list,
+    "hancai":  props.panelRowData.hcMaterial,
+    "wpsNo":wpsData[0],
+    "wpsRev":wpsData[1],
+    "weldProc":activeMethods.value
+  }
+  console.log(params,props.panelRowData,'props.panelRowData,props.panelRowData,props.panelRowDataprops.panelRowData,props.panelRowData')
+  let res = await GYHJXM013_G35_post(params)
+  if(res.code==200){
+    form.baseMaterial = res.data.baseMaterial.map(item => item.materialClass?? item.grade)
+    form.materialType = res.data.weldMaterial.map(item => item.materialClass?? item.grade)
+  }
+
+  console.log('panelRowData,panelRowData',res)
+}
+
+onMounted(async() => {
+
+  await getPositionDataWithUnit()
+  await getGYHJXM013_G34_get()
+  await getGYHJXM013_G35_post()
+  await fetchQuotaList()
 })
 </script>
 
@@ -865,7 +978,8 @@ onMounted(() => {
 
 .qualified-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
   margin-bottom: 5px;
   cursor: pointer;
@@ -876,6 +990,71 @@ onMounted(() => {
       font-weight: 600;
     }
   }
+}
+
+.qualified-item__remove {
+  position: relative;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 1.5px;
+    background: #909399;
+    border-radius: 1px;
+  }
+
+  &::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  &::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  &:hover {
+    background: rgba(245, 108, 108, 0.12);
+    transform: scale(1.06);
+
+    &::before,
+    &::after {
+      background: #f56c6c;
+    }
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.qualified-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  color: #3b4451;
+  word-break: break-all;
+}
+
+.qualification-name {
+  color: inherit;
 }
 
 .qualified-item:last-child {
@@ -898,20 +1077,6 @@ onMounted(() => {
     color: #c0c4cc;
     cursor: not-allowed;
   }
-}
-
-.qualified-text {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 14px;
-  color: #3b4451;
-  word-break: break-all;
-}
-
-.qualification-name {
-  color: inherit;
 }
 
 .specified-text {

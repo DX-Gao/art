@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElNotification , ElMessageBox, ElMessage, ElLoading } from 'element-plus'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
-import { tansParams, blobValidate } from '@/utils/ruoyi'
+import { tansParams, blobValidate, sanitizeRequestPayload, tansParamsIncludeEmpty } from '@/utils/ruoyi'
 import cache from '@/plugins/cache'
 import { saveAs } from 'file-saver'
 import useUserStore from '@/store/modules/user'
@@ -35,9 +35,24 @@ service.interceptors.request.use(config => {
   if (getToken() && !isToken) {
     config.headers['Authorization'] = 'Bearer ' + getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
   }
+  if (config.sanitizeEmpty) {
+    if (config.params && typeof config.params === 'object') {
+      config.params = sanitizeRequestPayload(config.params)
+    }
+    if (
+      config.data &&
+      typeof config.data === 'object' &&
+      !(config.data instanceof FormData) &&
+      !(config.data instanceof Blob) &&
+      !(config.data instanceof ArrayBuffer)
+    ) {
+      config.data = sanitizeRequestPayload(config.data)
+    }
+  }
   // get请求映射params参数
   if (config.method === 'get' && config.params) {
-    let url = config.url + '?' + tansParams(config.params);
+    const paramsSerializer = config.sanitizeEmpty ? tansParamsIncludeEmpty : tansParams
+    let url = config.url + '?' + paramsSerializer(config.params);
     url = url.slice(0, -1);
     config.params = {};
     config.url = url;

@@ -257,7 +257,7 @@
               <div class="thumbnail-section" :class="{ expanded: showStats }">
                 <div class="thumbnail-header">
                   <div class="toggle-header" @click="toggleStats">
-                    <el-icon class="toggle-icon" :class="{ rotated: showStats }">
+                    <el-icon class="toggle-icon" :class="{ rotated: !showStats }">
                       <ArrowDown />
                     </el-icon>
                   </div>
@@ -591,7 +591,7 @@
             @keyup.enter="handleUserQuery"
           />
         </el-form-item>
-        <el-form-item label="手机号码" prop="phonenumber">
+        <!-- <el-form-item label="手机号码" prop="phonenumber">
           <el-input
             v-model="userQueryParams.phonenumber"
             placeholder="请输入手机号码"
@@ -599,7 +599,7 @@
             style="width: 180px"
             @keyup.enter="handleUserQuery"
           />
-        </el-form-item>
+        </el-form-item> -->
         <el-form-item>
           <el-button type="primary" icon="Search" @click="handleUserQuery"
             >搜索</el-button
@@ -629,14 +629,14 @@
           />
           <el-table-column
             label="部门"
-            prop="dept.deptName"
+            prop="deptName"
             :show-overflow-tooltip="true"
           />
-          <el-table-column
+          <!-- <el-table-column
             label="手机号码"
             prop="phonenumber"
             :show-overflow-tooltip="true"
-          />
+          /> -->
           <el-table-column label="选择" width="80" align="center">
             <template #default="{ row }">
               <el-radio
@@ -668,7 +668,10 @@
 </template>
 
 <script setup name="nationalStandard">
-import { ElMessage, ElMessageBox } from "element-plus"
+import { ElMessage, ElMessageBox, ElLoading } from "element-plus"
+import { saveAs } from "file-saver"
+import { getProjectLH } from "@/layout/components/Sidebar/projectRouteSync.js"
+import { GYHJXM006_G14_get } from "@/api/GYHJXM006"
 import {
   listNotice,
   getNotice,
@@ -676,7 +679,7 @@ import {
   addNotice,
   updateNotice,
 } from "@/api/system/notice"
-import { listUser } from "@/api/system/user"
+import { listUser,GYHJXM003_G15_get } from "@/api/system/user"
 import {
   GYHJXM003_G01,
   GYHJXM003_G02,
@@ -688,10 +691,12 @@ import {
   GYHJXM003_G10,
   GYHJXM003_G11,
   GYHJXM003_G12,
-  GYHJXM003_G14,
+  GYHJXM003_G16_post,
+  GYHJXM003_G17_post,
 } from "@/api/gyhjxm003s/index"
 import PageHeader from "@/components/PageHeader"
 import request from "@/utils/request"
+import { resolveFileUrl } from "@/utils/fileUrl"
 // 引入进度条组件
 import ProgressBar from "@/components/ProgressBar/index.vue"
 // 引入自定义表格组件
@@ -768,6 +773,8 @@ const { t } = useI18n()
 const noticeList = ref([])
 const open = ref(false)
 const loading = ref(false)
+// 导出期间阻止重复请求，避免重复下载同一版本。
+const isExporting = ref(false)
 const showSearch = ref(true)
 const ids = ref([])
 const single = ref(true)
@@ -1374,6 +1381,9 @@ async function loadFormData(v) {
       // 直接使用接口返回的data，无论是模拟数据还是真实数据
       Object.assign(formData, res.data)
 
+
+       formData.version = formData.version || '0'
+
       // 2. 使用获取到的令号lh，调用GYHJXM003_G02获取版本列表
       if (formData.lh && !v) {
         await loadVersionList(formData)
@@ -1425,7 +1435,7 @@ async function loadVersionList(row) {
           id: "1",
           name: "1.0版",
           LH: route.query.orderNumber, //项目令号
-          version: "1.0",
+          version: "0",
           approvals: [
             // 添加"制"记录
           ],
@@ -1466,22 +1476,8 @@ const convertImagePath = picUrl => {
 /** 将上传接口返回的相对路径转换为可预览地址 */
 const toDisplayImageUrl = picUrl => {
   if (!picUrl) return ""
-
-  const convertedUrl = convertImagePath(picUrl)
-  const url = String(convertedUrl)
-  const baseUrl = import.meta.env.VITE_APP_BASE_API
-
-  if (
-    imagePathMap[picUrl] ||
-    url.startsWith("data:") ||
-    url.startsWith("blob:") ||
-    /^https?:\/\//i.test(url) ||
-    url.startsWith(baseUrl)
-  ) {
-    return convertedUrl
-  }
-
-  return baseUrl + url
+  if (imagePathMap[picUrl]) return imagePathMap[picUrl]
+  return resolveFileUrl(picUrl)
 }
 
 /** 加载指定版本的图片列表 */
@@ -1857,7 +1853,7 @@ const setActivePlaceholder = index => {
   isUploadAreaActive.value = true
 
   if (!item.imageUrl) {
-    proxy.$modal.msgInfo("已选中占位区，请按 Ctrl+V 粘贴图片")
+    proxy.$message.msgInfo("已选中占位区，请按 Ctrl+V 粘贴图片")
   }
 }
 
@@ -1890,7 +1886,7 @@ const removePlaceholder = index => {
         isUploadAreaActive.value = false
       }
 
-      proxy.$modal.msgSuccess("占位区已删除")
+      proxy.$message.msgSuccess("占位区已删除")
     })
     .catch(() => {})
 }
@@ -2215,7 +2211,7 @@ const handleSave = async () => {
       LH: formData.lh,
       projectNo: formData.projectNo,
       productDrawingNo: formData.productDrawingNo,
-      version: formData.version ? formData.version : "001",
+      version: formData.version ? formData.version : "0",
       productNo: formData.productNo,
       userId: userStore.id, //操作人ID：userid
       images: images, // 图片数据数组
@@ -2455,20 +2451,57 @@ const handleDelete = () => {
   confirmDeleteImage(currentItem, activeImageIndex.value)
 }
 
-// 导出操作
+// 按项目标准体系选择总图导出接口，并下载当前令号和版本的 Excel 文件。
 const handleExport = async () => {
-  let params = {
-    LH: route.query.orderNumber, //项目令号
-  }
-  const res = await GYHJXM003_G14(params)
-  ElMessage.success("导出成功")
+  if (isExporting.value) return
 
-  const url = URL.createObjectURL(res)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${new Date().getTime()}.xlsx`
-  a.click()
-  URL.revokeObjectURL(url)
+  const LH = getProjectLH(route)
+  const version = currentVersion.value.version ?? formData.version
+  if (!LH) {
+    ElMessage.warning("请先选择项目令号")
+    return
+  }
+  if (version === undefined || version === null || version === "") {
+    ElMessage.warning("请先选择版本")
+    return
+  }
+
+  isExporting.value = true
+  const exportLoading = ElLoading.service({ text: "正在导出接头总图，请稍候" })
+  try {
+    const systemRes = await GYHJXM006_G14_get({ LH })
+    if (systemRes?.code !== 200) {
+      throw new Error(systemRes?.msg || "获取项目体系失败")
+    }
+    if (!systemRes.data) throw new Error("未获取到项目体系")
+
+    const standardSystem = systemRes.data
+    let exportRequest
+    if (standardSystem === "美标") {
+      exportRequest = GYHJXM003_G17_post
+    } else if (standardSystem === "国标") {
+      exportRequest = GYHJXM003_G16_post
+    } else {
+      throw new Error(`当前项目标准体系为${standardSystem}，暂不支持接头总图导出`)
+    }
+
+    const blob = await exportRequest({ LH, version })
+    if (!(blob instanceof Blob) || !blob.size) {
+      throw new Error("导出文件为空")
+    }
+    if (blob.type.toLowerCase().includes("json")) {
+      const result = JSON.parse(await blob.text())
+      throw new Error(result.msg || "接头总图导出失败")
+    }
+
+    saveAs(blob, `${LH}_接头总图_${version}.xlsx`)
+    ElMessage.success("导出成功")
+  } catch (error) {
+    ElMessage.error(error?.message || "接头总图导出失败")
+  } finally {
+    isExporting.value = false
+    exportLoading.close()
+  }
 }
 
 // 打印操作
@@ -2631,9 +2664,9 @@ const deleteImage = index => {
 // ==================== 选择审核人相关方法 ====================
 // 获取用户列表
 const getUserList = () => {
-  listUser(userQueryParams).then(res => {
-    userList.value = res.rows
-    userTotal.value = res.total
+  GYHJXM003_G15_get(userQueryParams).then(res => {
+    userList.value = res.data
+    // userTotal.value = res.total
   })
 }
 

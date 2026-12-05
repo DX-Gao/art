@@ -33,7 +33,7 @@
           <tr>
             <td colspan="2">
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field ped-inline-field--single" style="width: 50%">
                   <strong>WPS No. / Rev. :</strong>
                   <el-form-item
                     prop="wpsNoRev"
@@ -53,13 +53,14 @@
                         font-size: 10px;
                         box-shadow: none !important;
                         outline: none;
-                        border-bottom: 1px solid #000;
+                        border: none;
+
                         border-radius: 0px !important;
                       "
                     />
                   </el-form-item>
                 </div>
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>WPQR NO.:</strong>
                   <el-form-item
                     prop="wpqrNo"
@@ -68,29 +69,42 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-wpqrNo')
                     "
                   >
-                    <el-input
+                  <div
+                    class="ped-wpqr-value"
+                    @click="handlewpsnopqr"
+                  >
+                    <template v-if="wpqrNoList.length">
+                      <span
+                        v-for="(no, index) in wpqrNoList"
+                        :key="`${index}-${no}`"
+                        class="ped-wpqr-item"
+                      >{{ no }}</span>
+                    </template>
+                    <span v-else>&nbsp;</span>
+                  </div>
+                    <!-- <el-input
+                      class="ped-wpqr-input"
                       placeholder=""
                       readonly
-                      class="no-border-textarea"
                       @click="handlewpsnopqr"
                       v-model="form.wpqrNo"
                       style="
                         font-size: 10px;
                         box-shadow: none !important;
                         outline: none;
-                        border-bottom: 1px solid #000;
+                        border: none;
                         border-radius: 0px !important;
                       "
-                    />
+                    /> -->
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">焊接工艺规程号/版次</div>
-                <div style="width: 50%; display: flex">焊接工艺评定号</div>
+                <div class="ped-inline-field" style="width: 50%">焊接工艺规程号/版次</div>
+                <div class="ped-inline-field" style="width: 50%">焊接工艺评定号</div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Method of preparation and cleaning:</strong>
                   <el-form-item
                     prop="prepareAndClean"
@@ -99,53 +113,19 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-prepareAndClean')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.prepareAndClean"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.prepareAndClean"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '坡口制备和清洁方法')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.prepareAndClean"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_prepare_and_clean_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Parent material designation(s):</strong>
                   <el-form-item
                     prop="materialDesignation"
@@ -158,59 +138,25 @@
                       )
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.materialDesignation"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.materialDesignation"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '母材组别')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.materialDesignation"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_material_designation_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">坡口制备和清洁方法</div>
-                <div style="width: 50%; display: flex">母材组别</div>
+                <div class="ped-inline-field" style="width: 50%">坡口制备和清洁方法</div>
+                <div class="ped-inline-field" style="width: 50%">母材组别</div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Joint type and weld type:</strong>
                   <el-form-item
                     prop="jointAndWeldType"
@@ -219,53 +165,19 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-jointAndWeldType')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.jointAndWeldType"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.jointAndWeldType"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '接头和焊缝形式')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.jointAndWeldType"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_joint_and_weld_type_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Material thickness (mm):</strong>
                   <el-form-item
                     prop="materialThickness"
@@ -274,59 +186,25 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-materialThickness')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.materialThickness"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.materialThickness"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '母材厚度')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.materialThickness"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_material_thickness_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">接头和焊缝形式</div>
-                <div style="width: 50%; display: flex">母材厚度</div>
+                <div class="ped-inline-field" style="width: 50%">接头和焊缝形式</div>
+                <div class="ped-inline-field" style="width: 50%">母材厚度</div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Deposited weld metal thickness (mm):</strong>
                   <el-form-item
                     prop="weldMetalThickness"
@@ -335,53 +213,19 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-weldMetalThickness')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.weldMetalThickness"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.weldMetalThickness"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '焊缝金属厚度')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.weldMetalThickness"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_weld_metal_thickness_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Outside diameter(mm):</strong>
                   <el-form-item
                     prop="outsideDiameter"
@@ -390,57 +234,25 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-outsideDiameter')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.outsideDiameter"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.outsideDiameter"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="visible => handleVisibleChange(visible, '外径')"
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.outsideDiameter"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_outside_diameter_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">焊缝金属厚度</div>
-                <div style="width: 50%; display: flex">外径</div>
+                <div class="ped-inline-field" style="width: 50%">焊缝金属厚度</div>
+                <div class="ped-inline-field" style="width: 50%">外径</div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Throat thickness (mm):</strong>
                   <el-form-item
                     prop="throatThickness"
@@ -449,53 +261,19 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-throatThickness')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.throatThickness"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.throatThickness"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '角焊缝喉高')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.throatThickness"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_throat_thickness_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
-                <div style="width: 50%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Degree of mechanization:</strong>
                   <el-form-item
                     prop="degreeOfMechanization"
@@ -508,62 +286,25 @@
                       )
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.degreeOfMechanization"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.degreeOfMechanization"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                        border: none;
-                        background: #ffffff;
-                        outline: none;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '自动化程度')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.degreeOfMechanization"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_degree_of_mechanization_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">角焊缝喉高</div>
-                <div style="width: 50%; display: flex">自动化程度</div>
+                <div class="ped-inline-field" style="width: 50%">角焊缝喉高</div>
+                <div class="ped-inline-field" style="width: 50%">自动化程度</div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Mode(s) of metal transfer:</strong>
                   <el-form-item
                     prop="modeOfMetalTransfer"
@@ -576,53 +317,19 @@
                       )
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.modeOfMetalTransfer"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.modeOfMetalTransfer"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '熔滴过渡形式')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.modeOfMetalTransfer"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_mode_of_metal_transfer_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
-                <div style="width: 100%; display: flex">
+                <div class="ped-inline-field" style="width: 50%">
                   <strong>Welding position:</strong>
                   <el-form-item
                     prop="weldPosition"
@@ -631,56 +338,22 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-weldPosition')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.weldPosition"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.weldPosition"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '焊接位置')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.weldPosition"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_weld_position_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="font-size: 10px; display: flex; gap: 20px; margin-left: 10px">
-                <div style="width: 50%; display: flex">熔滴过渡形式</div>
-                <div style="width: 50%; display: flex">焊接位置</div>
+                <div class="ped-inline-field" style="width: 50%">熔滴过渡形式</div>
+                <div class="ped-inline-field" style="width: 50%">焊接位置</div>
               </div>
               <div style="font-size: 10px; margin-left: 10px">
                 <strong>Weld Preparation Details (Sketch)</strong> 焊接坡口图（草图）
@@ -941,13 +614,15 @@
                             prop="run"
                             @contextmenu="handleRightClick($event, $el, 'dataSource-run')"
                           >
-                            <el-autocomplete
-                              placeholder=""
+                            <GbGasAutocomplete
                               v-model="item.run"
-                              clearable
-                              :fetch-suggestions="queryWeldLayerSuggestions"
-                              :trigger-on-focus="true"
-                              style="width: 95%; font-size: 10px"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_run_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                             />
                           </el-form-item>
                         </td>
@@ -966,13 +641,15 @@
                               handleRightClick($event, $el, 'dataSource-weldingProcess')
                             "
                           >
-                            <el-autocomplete
-                              placeholder=""
+                            <GbGasAutocomplete
                               v-model="item.weldingProcess"
-                              clearable
-                              :fetch-suggestions="queryweldingProcessSuggestions"
-                              :trigger-on-focus="true"
-                              style="width: 95%; font-size: 10px; border: none"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_welding_process_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                             />
                           </el-form-item>
                         </td>
@@ -991,17 +668,16 @@
                               handleRightClick($event, $el, 'dataSource-fillerMaterial')
                             "
                           >
-                            <el-autocomplete
-                              placeholder=""
+                            <GbGasAutocomplete
                               v-model="item.fillerMaterial"
-                              clearable
-                              :fetch-suggestions="queryFillerMetalNameSuggestions"
-                              :trigger-on-focus="true"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_filler_material_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                               @change="value => handleFillerMetalChange(item, value)"
-                              @select="
-                                selected => handleFillerMetalChange(item, selected.value)
-                              "
-                              style="width: 95%; font-size: 10px"
                             />
                           </el-form-item>
                         </td>
@@ -1020,25 +696,16 @@
                               handleRightClick($event, $el, 'dataSource-fillerMaterials')
                             "
                           >
-                            <el-autocomplete
-                              placeholder=""
-                              :model-value="item.fillerMaterials"
-                              :formatter="formatDiameterInput"
-                              inputmode="decimal"
-                              clearable
-                              :fetch-suggestions="
-                                (queryString, cb) =>
-                                  queryFillerMetalSizeSuggestions(
-                                    item.fillerMaterial,
-                                    queryString,
-                                    cb,
-                                  )
-                              "
-                              :trigger-on-focus="true"
-                              @update:model-value="
-                                value => handleDiameterInput(item, value)
-                              "
-                              style="width: 95%; font-size: 10px"
+                            <GbGasAutocomplete
+                              v-model="item.fillerMaterials"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_filler_material_size_options"
+                              field-type="mixture"
+                              :parent-gas="item.fillerMaterial"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                             />
                           </el-form-item>
                         </td>
@@ -1057,23 +724,16 @@
                               handleRightClick($event, $el, 'dataSource-current')
                             "
                           >
-                            <el-autocomplete
-                              placeholder=""
-                              autosize
-                              type="textarea"
+                            <GbGasAutocomplete
                               v-model="item.current"
-                              clearable
-                              :fetch-suggestions="querdlSuggestions"
-                              :trigger-on-focus="true"
-                              style="width: 95%; font-size: 10px; border: none"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_current_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                             />
-                            <!--                          <el-input
-                            placeholder=""
-                            type="textarea"
-                            autosize
-                            v-model="item.current"
-                            style="font-size: 10px"
-                          />-->
                           </el-form-item>
                         </td>
                         <td
@@ -1095,7 +755,8 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.voltage0"
-                                style="font-size: 10px"
+                                class="ped-table-input"
+                                :input-style="pedTableCellInputStyle"
                               />
                             </el-form-item>
                             <span class="base-metal-group-separator">~</span>
@@ -1108,7 +769,8 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.voltage1"
-                                style="font-size: 10px"
+                                class="ped-table-input"
+                                :input-style="pedTableCellInputStyle"
                               />
                             </el-form-item>
                           </div>
@@ -1129,19 +791,16 @@
                                 handleRightClick($event, $el, 'dataSource-type')
                               "
                             >
-                              <el-autocomplete
-                                placeholder=""
+                              <GbGasAutocomplete
                                 v-model="item.type"
-                                clearable
-                                :fetch-suggestions="querytypeSuggestions"
-                                :trigger-on-focus="true"
-                                style="width: 95%; font-size: 10px"
+                                class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                                storage-key="ped_table_type_options"
+                                field-type="gas"
+                                :auto-fill-map="{}"
+                                type="textarea"
+                                autosize
+                                :input-style="pedTableCellInputStyle"
                               />
-                              <!--                            <el-input
-                              placeholder=""
-                              v-model="item.type"
-                              style="font-size: 10px"
-                            />-->
                             </el-form-item>
                           </div>
                         </td>
@@ -1164,10 +823,11 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.wireFeedSpeed0"
-                                style="font-size: 10px"
+                                class="ped-table-input"
+                                :input-style="pedTableCellInputStyle"
                               />
                             </el-form-item>
-                            <span class="base-metal-group-separator">~</span>
+                            <!-- <span class="base-metal-group-separator">~</span>
                             <el-form-item
                               prop="wireFeedSpeed1"
                               @contextmenu="
@@ -1177,9 +837,10 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.wireFeedSpeed1"
-                                style="font-size: 10px"
+                                class="ped-table-input"
+                                :input-style="pedTableCellInputStyle"
                               />
-                            </el-form-item>
+                            </el-form-item> -->
                           </div>
                         </td>
                         <td
@@ -1201,7 +862,8 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.travelSpeed0"
-                                style="font-size: 10px"
+                                class="ped-table-input"
+                                :input-style="pedTableCellInputStyle"
                               />
                             </el-form-item>
                             <span class="base-metal-group-separator">~</span>
@@ -1214,7 +876,9 @@
                               <el-input
                                 placeholder=""
                                 v-model="item.travelSpeed1"
-                                style="font-size: 10px; width: 90%"
+                                class="ped-table-input"
+                                style="width: 90%"
+                                :input-style="pedTableCellInputStyle"
                               />
                             </el-form-item>
                           </div>
@@ -1234,21 +898,16 @@
                               handleRightClick($event, $el, 'dataSource-heatInput')
                             "
                           >
-                            <el-autocomplete
-                              placeholder=""
+                            <GbGasAutocomplete
                               v-model="item.heatInput"
-                              clearable
-                              :fetch-suggestions="queryheatInputSuggestions"
-                              :trigger-on-focus="true"
-                              style="width: 100%; font-size: 10px"
+                              class="ped-autocomplete ped-table-autocomplete no-border-textarea"
+                              storage-key="ped_table_heat_input_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
+                              :input-style="pedTableCellInputStyle"
                             />
-                            <!--                          <el-input
-                            type="textarea"
-                            autosize
-                            placeholder=""
-                            v-model="item.heatInput"
-                            style="width: 100%; font-size: 10px"
-                          />-->
                           </el-form-item>
                         </td>
                       </tr>
@@ -1471,9 +1130,9 @@
                 </table>
               </div>
               <div
+                class="ped-inline-field"
                 style="
                   font-size: 10px;
-                  display: flex;
                   margin-left: 10px;
                   margin-top: 15px;
                 "
@@ -1490,50 +1149,16 @@
                     )
                   "
                 >
-                  <el-input
-                    type="textarea"
-                    autosize
-                    placeholder=""
-                    class="no-border-textarea"
-                    v-model="form.fillerMaterialDesignation"
-                    style="
-                      font-size: 10px;
-                      box-shadow: none !important;
-                      outline: none;
-                      border-bottom: 1px solid #000 !important;
-                      border-radius: 0px !important;
-                    "
-                  />
-                  <el-select
-                    v-model="form.fillerMaterialDesignation"
-                    filterable
-                    allow-create
-                    default-first-option
-                    clearable
-                    :reserve-keyword="false"
-                    :collapse-tags="false"
-                    :teleported="true"
-                    placement="bottom-start"
-                    style="
-                      position: absolute;
-                      top: 0;
-                      left: 0;
-                      width: 100%;
-                      height: 20px !important;
-                    "
-                    class="defect-select-hidden"
-                    popper-class="defect-select-popper"
-                    @visible-change="
-                      visible => handleVisibleChange(visible, '填充金属型号和厂家')
-                    "
-                  >
-                    <el-option
-                      v-for="opt in otherMaterials"
-                      :key="opt"
-                      :label="opt"
-                      :value="opt"
-                    />
-                  </el-select>
+                  <GbGasAutocomplete
+  v-model="form.fillerMaterialDesignation"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_filler_material_designation_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   <!--                  <el-input
                     placeholder=""
                     v-model="form.fillerMaterialDesignation"
@@ -1548,7 +1173,7 @@
                 </el-form-item>
               </div>
               <div style="font-size: 10px; margin-left: 10px">填充金属型号和厂家</div>
-              <div style="font-size: 10px; display: flex; margin-left: 10px">
+              <div class="ped-inline-field" style="font-size: 10px; margin-left: 10px">
                 <strong>Any special baking or drying:</strong>
                 <el-form-item
                   prop="bakingOrDrying"
@@ -1557,50 +1182,16 @@
                     handleRightClick($event, $el, form.wpsNoRev + '-bakingOrDrying')
                   "
                 >
-                  <el-input
-                    type="textarea"
-                    autosize
-                    placeholder=""
-                    class="no-border-textarea"
-                    v-model="form.bakingOrDrying"
-                    style="
-                      font-size: 10px;
-                      box-shadow: none !important;
-                      outline: none;
-                      border-bottom: 1px solid #000 !important;
-                      border-radius: 0px !important;
-                    "
-                  />
-                  <el-select
-                    v-model="form.bakingOrDrying"
-                    filterable
-                    allow-create
-                    default-first-option
-                    clearable
-                    :reserve-keyword="false"
-                    :collapse-tags="false"
-                    :teleported="true"
-                    placement="bottom-start"
-                    style="
-                      position: absolute;
-                      top: 0;
-                      left: 0;
-                      width: 100%;
-                      height: 20px !important;
-                    "
-                    class="defect-select-hidden"
-                    popper-class="defect-select-popper"
-                    @visible-change="
-                      visible => handleVisibleChange(visible, '焊材烘烤和干燥要求')
-                    "
-                  >
-                    <el-option
-                      v-for="opt in otherMaterials"
-                      :key="opt"
-                      :label="opt"
-                      :value="opt"
-                    />
-                  </el-select>
+                  <GbGasAutocomplete
+  v-model="form.bakingOrDrying"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_baking_or_drying_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   <!--                  <el-input
                     placeholder=""
                     v-model="form.bakingOrDrying"
@@ -1617,7 +1208,7 @@
               <div style="font-size: 10px; margin-left: 10px">焊材烘烤和干燥要求</div>
               <div style="display: flex; font-size: 10px; margin-left: 10px; gap: 10px">
                 <div style="flex: 1"><strong>Designation gas/flux:</strong></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Shielding</strong> 保护气:
                   <el-form-item
                     prop="shieldingGas"
@@ -1626,52 +1217,20 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-shieldingGas')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.shieldingGas"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.shieldingGas"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="visible => handleVisibleChange(visible, '气体')"
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.shieldingGas"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_shielding_gas_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
                 <div style="flex: 1"><strong>Gas flow rate:</strong></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Shielding</strong> 保护气:
                   <el-form-item
                     prop="shieldingFlowRate"
@@ -1680,56 +1239,22 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-shieldingFlowRate')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.shieldingFlowRate"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.shieldingFlowRate"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '气体流量')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.shieldingFlowRate"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_shielding_flow_rate_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="display: flex; font-size: 10px; margin-left: 10px; gap: 10px">
                 <div style="flex: 1">气体/焊剂</div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Trailing</strong> 尾保护气:
                   <el-form-item
                     prop="trailingGas"
@@ -1738,52 +1263,20 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-trailingGas')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.trailingGas"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.trailingGas"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="visible => handleVisibleChange(visible, '气体')"
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.trailingGas"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_trailing_gas_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
                 <div style="flex: 1">气体流量</div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Trailing</strong> 尾保护气:
                   <el-form-item
                     prop="trailingFlowRate"
@@ -1792,56 +1285,22 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-trailingFlowRate')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.trailingFlowRate"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.trailingFlowRate"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '气体流量')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.trailingFlowRate"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_trailing_flow_rate_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="display: flex; font-size: 10px; margin-left: 10px; gap: 10px">
                 <div style="flex: 1"></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Backing</strong> 背保护气:
                   <el-form-item
                     prop="backingGas"
@@ -1850,52 +1309,20 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-backingGas')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.backingGas"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.backingGas"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="visible => handleVisibleChange(visible, '气体')"
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.backingGas"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_backing_gas_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
                 <div style="flex: 1"></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Backing</strong> 背保护气:
                   <el-form-item
                     prop="backingFlowRate"
@@ -1904,56 +1331,22 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-backingFlowRate')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.backingFlowRate"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.backingFlowRate"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '气体流量')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.backingFlowRate"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_backing_flow_rate_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="display: flex; font-size: 10px; margin-left: 10px; gap: 10px">
                 <div style="flex: 1"></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Plasma</strong> 等离子气:
                   <el-form-item
                     prop="plasmaGas"
@@ -1962,52 +1355,20 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-plasmaGas')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.plasmaGas"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.plasmaGas"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="visible => handleVisibleChange(visible, '气体')"
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.plasmaGas"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_plasma_gas_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
                 <div style="flex: 1"></div>
-                <div style="display: flex; min-width: 200px">
+                <div class="ped-inline-field" style="min-width: 200px">
                   -<strong>Plasma</strong> 等离子气:
                   <el-form-item
                     prop="plasmaFlowRate"
@@ -2016,56 +1377,22 @@
                       handleRightClick($event, $el, form.wpsNoRev + '-plasmaFlowRate')
                     "
                   >
-                    <el-input
-                      type="textarea"
-                      autosize
-                      placeholder=""
-                      class="no-border-textarea"
-                      v-model="form.plasmaFlowRate"
-                      style="
-                        font-size: 10px;
-                        box-shadow: none !important;
-                        outline: none;
-                        border-bottom: 1px solid #000 !important;
-                        border-radius: 0px !important;
-                      "
-                    />
-                    <el-select
-                      v-model="form.plasmaFlowRate"
-                      filterable
-                      allow-create
-                      default-first-option
-                      clearable
-                      :reserve-keyword="false"
-                      :collapse-tags="false"
-                      :teleported="true"
-                      placement="bottom-start"
-                      style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        height: 20px !important;
-                      "
-                      class="defect-select-hidden"
-                      popper-class="defect-select-popper"
-                      @visible-change="
-                        visible => handleVisibleChange(visible, '气体流量')
-                      "
-                    >
-                      <el-option
-                        v-for="opt in otherMaterials"
-                        :key="opt"
-                        :label="opt"
-                        :value="opt"
-                      />
-                    </el-select>
+                    <GbGasAutocomplete
+  v-model="form.plasmaFlowRate"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_plasma_flow_rate_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                   </el-form-item>
                 </div>
               </div>
               <div style="width: 205mm; font-size: 10px; margin-top: 10px">
                 <div style="display: flex; gap: 20px">
-                  <div style="width: 50%; display: flex; margin-left: 10px">
+                  <div class="ped-inline-field" style="width: 50%; margin-left: 10px">
                     <strong>Tungsten electrode type/size:</strong>
                     <el-form-item
                       prop="tungstenType"
@@ -2074,53 +1401,19 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-tungstenType')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.tungstenType"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.tungstenType"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '钨极类型及直径')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.tungstenType"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_tungsten_type_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex; margin-left: 10px">
+                  <div class="ped-inline-field" style="width: 50%; margin-left: 10px">
                     <strong>Other information, e.g.:</strong>
                     <el-form-item
                       prop="otherInformation"
@@ -2129,50 +1422,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-otherInformation')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.otherInformation"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.otherInformation"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '其他信息')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.otherInformation"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_other_information_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2181,7 +1440,7 @@
                   <div style="width: 50%">其他信息</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Details of back gouging/backing:</strong>
                     <el-form-item
                       prop="backGougingDetails"
@@ -2194,53 +1453,19 @@
                         )
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.backGougingDetails"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.backGougingDetails"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '背面清根/衬垫细节')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.backGougingDetails"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_back_gouging_details_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Weaving (maximum width of run):</strong>
                     <el-form-item
                       prop="weavingMaxWidth"
@@ -2249,51 +1474,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-weavingMaxWidth')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.weavingMaxWidth"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.weavingMaxWidth"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible =>
-                            handleVisibleChange(visible, '摆动焊（焊道最大宽度）')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.weavingMaxWidth"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_weaving_max_width_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2302,7 +1492,7 @@
                   <div style="width: 50%">摆动焊（焊道最大宽度）</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Preheating temperature:</strong>
                     <el-form-item
                       prop="preheatTemp"
@@ -2311,53 +1501,19 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-preheatTemp')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.preheatTemp"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.preheatTemp"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '预热温度')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.preheatTemp"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_preheat_temp_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Oscillation: amplitude, frequency, dwell time:</strong>
                     <el-form-item
                       prop="oscillation"
@@ -2366,50 +1522,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-oscillation')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.oscillation"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.oscillation"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '摆动参数')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.oscillation"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_oscillation_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2418,7 +1540,7 @@
                   <div style="width: 50%">摆动参数</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Inter-pass temperature:</strong>
                     <el-form-item
                       prop="interPassTemp"
@@ -2427,53 +1549,19 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-interPassTemp')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.interPassTemp"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.interPassTemp"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '层间温度')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.interPassTemp"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_inter_pass_temp_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Pulse welding details:</strong>
                     <el-form-item
                       prop="pulseWeldDetails"
@@ -2482,50 +1570,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-pulseWeldDetails')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.pulseWeldDetails"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.pulseWeldDetails"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '脉冲焊接细节')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.pulseWeldDetails"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_pulse_weld_details_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2534,7 +1588,7 @@
                   <div style="width: 50%">脉冲焊接细节</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Post-heating:</strong>
                     <el-form-item
                       prop="postHeat"
@@ -2543,51 +1597,19 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-postHeat')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.postHeat"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.postHeat"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="visible => handleVisibleChange(visible, '后热')"
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.postHeat"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_post_heat_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Distance contact tube/work piece:</strong>
                     <el-form-item
                       prop="contactTubeToWorkDistance"
@@ -2600,50 +1622,16 @@
                         )
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.contactTubeToWorkDistance"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.contactTubeToWorkDistance"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '导电嘴至工件距离')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.contactTubeToWorkDistance"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_contact_tube_to_work_distance_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2652,7 +1640,7 @@
                   <div style="width: 50%">导电嘴至工件距离</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Pre-heat maintenance temperature:</strong>
                     <el-form-item
                       prop="postHeatTemp"
@@ -2661,53 +1649,19 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-postHeatTemp')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.postHeatTemp"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.postHeatTemp"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '后热温度')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.postHeatTemp"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_post_heat_temp_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Plasma welding details:</strong>
                     <el-form-item
                       prop="plasmaWeldDetails"
@@ -2720,50 +1674,16 @@
                         )
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.plasmaWeldDetails"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.plasmaWeldDetails"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '等离子焊接细节')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.plasmaWeldDetails"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_plasma_weld_details_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2772,7 +1692,7 @@
                   <div style="width: 50%">等离子焊接细节</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Post-weld heat treatment and/or ageing:</strong>
                     <el-form-item
                       prop="postweldHeatTreatment"
@@ -2785,53 +1705,19 @@
                         )
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.postweldHeatTreatment"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.postweldHeatTreatment"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '焊后热处理/或时效')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.postweldHeatTreatment"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_postweld_heat_treatment_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Torch angle:</strong>
                     <el-form-item
                       prop="torchAngle"
@@ -2840,50 +1726,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-torchAngle')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.torchAngle"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.torchAngle"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '焊炬角度')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.torchAngle"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_torch_angle_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2892,7 +1744,7 @@
                   <div style="width: 50%">焊炬角度</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Time, temperature, method:</strong>
                     <el-form-item
                       prop="timeTempMethod"
@@ -2901,50 +1753,16 @@
                         handleRightClick($event, $el, form.wpsNoRev + '-timeTempMethod')
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.timeTempMethod"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.timeTempMethod"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '时间、温度、方式')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.timeTempMethod"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_time_temp_method_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                   </div>
                 </div>
@@ -2952,7 +1770,7 @@
                   <div style="width: 50%">时间，温度，方式</div>
                 </div>
                 <div style="display: flex; gap: 20px; margin-left: 10px">
-                  <div style="width: 50%; display: flex">
+                  <div class="ped-inline-field" style="width: 50%">
                     <strong>Heating and cooling rates:</strong>
                     <el-form-item
                       prop="heatingAndCoolingRates"
@@ -2965,50 +1783,16 @@
                         )
                       "
                     >
-                      <el-input
-                        type="textarea"
-                        autosize
-                        placeholder=""
-                        class="no-border-textarea"
-                        v-model="form.heatingAndCoolingRates"
-                        style="
-                          font-size: 10px;
-                          box-shadow: none !important;
-                          outline: none;
-                          border-bottom: 1px solid #000 !important;
-                          border-radius: 0px !important;
-                        "
-                      />
-                      <el-select
-                        v-model="form.heatingAndCoolingRates"
-                        filterable
-                        allow-create
-                        default-first-option
-                        clearable
-                        :reserve-keyword="false"
-                        :collapse-tags="false"
-                        :teleported="true"
-                        placement="bottom-start"
-                        style="
-                          position: absolute;
-                          top: 0;
-                          left: 0;
-                          width: 100%;
-                          height: 20px !important;
-                        "
-                        class="defect-select-hidden"
-                        popper-class="defect-select-popper"
-                        @visible-change="
-                          visible => handleVisibleChange(visible, '加热和冷却速度')
-                        "
-                      >
-                        <el-option
-                          v-for="opt in otherMaterials"
-                          :key="opt"
-                          :label="opt"
-                          :value="opt"
-                        />
-                      </el-select>
+                      <GbGasAutocomplete
+  v-model="form.heatingAndCoolingRates"
+  class="ped-autocomplete no-border-textarea"
+  storage-key="ped_heating_and_cooling_rates_options"
+  field-type="gas"
+  :auto-fill-map="{}"
+  type="textarea"
+  :autosize="pedAutosize"
+  :input-style="pedInputStyle"
+/>
                     </el-form-item>
                     <!--                  <el-form-item
                                       prop="heatingAndCoolingRates"
@@ -3041,109 +1825,154 @@
                 <div
                   style="display: flex; margin-top: 16px; gap: 20px; margin-left: 10px"
                 >
-                  <div style="width: 50%; display: flex">
+                  <div style="width: 50%; display: flex; align-items: center">
                     <strong>Prepared by</strong>
                     <el-form-item
                       prop="preparedSignUrl"
+                      style="flex: 1; margin-bottom: 0"
                       @contextmenu="
                         handleRightClick($event, $el, form.wpsNoRev + '-preparedBy')
                       "
                     >
-                      <img
-                        v-if="form.preparedSignUrl"
-                        style="
-                          width: 110px;
-                          height: 30px;
-                          object-fit: contain;
-                          position: absolute;
-                          margin-top: -10px;
-                        "
-                        :src="url + form.preparedSignUrl"
-                      />
-                      <div class="bzr">
-                        <el-autocomplete
-                          placeholder=""
-                          v-model="form.preparedBy"
-                          clearable
-                          :fetch-suggestions="queryCreateBySuggestions"
-                          value-key="userName"
-                          @select="handleSelectuser"
-                          popper-class=""
+                      <div
+                        class="reviewer-sign"
+                        :class="{
+                          'is-editable': canEditPreparer,
+                          'has-sign': !!form.preparedSignUrl,
+                        }"
+                      >
+                        <img
+                          v-if="form.preparedSignUrl"
+                          class="reviewer-sign__img"
+                          :src="url + form.preparedSignUrl"
+                          alt=""
+                        />
+                        <div
+                          v-if="canEditPreparer"
+                          class="reviewer-sign__editor"
+                          :class="{ bzr: !!form.preparedSignUrl }"
                         >
-                          <!-- 自定义下拉选项 -->
-                          <template #default="{ item }">
-                            <div
-                              style="
-                                display: flex;
-                                align-items: center;
-                                justify-content: space-between;
-                              "
-                            >
-                              <div>
-                                <span style="font-weight: 500">{{ item.userId }}</span>
-                                <span style="font-size: 10px; margin-left: 10px">
-                                  {{ item.userName }}
-                                </span>
+                          <el-autocomplete
+                            ref="preparerInputRef"
+                            placeholder=""
+                            v-model="form.preparedBy"
+                            clearable
+                            :fetch-suggestions="queryCreateBySuggestions"
+                            value-key="userName"
+                            @select="handleSelectuser"
+                            @clear="clearPreparer"
+                          >
+                            <template #default="{ item }">
+                              <div
+                                style="
+                                  display: flex;
+                                  align-items: center;
+                                  justify-content: space-between;
+                                "
+                              >
+                                <div>
+                                  <span style="font-weight: 500">{{ item.userId }}</span>
+                                  <span style="font-size: 10px; margin-left: 10px">
+                                    {{ item.userName }}
+                                  </span>
+                                </div>
+                                <el-tag size="small" type="info">{{
+                                  item.userSignList.length
+                                }}</el-tag>
                               </div>
-                              <el-tag size="small" type="info">{{
-                                item.userSignList.length
-                              }}</el-tag>
-                            </div>
-                          </template>
-                        </el-autocomplete>
+                            </template>
+                          </el-autocomplete>
+                        </div>
+                        <span
+                          v-else-if="!form.preparedSignUrl"
+                          class="reviewer-sign__name"
+                        >{{ form.preparedBy }}</span>
+                        <button
+                          v-if="canEditPreparer && (form.preparedBy || form.preparedSignUrl)"
+                          type="button"
+                          class="reviewer-sign__clear"
+                          title="清除编制人"
+                          @mousedown.prevent
+                          @click.stop="clearPreparer"
+                        >
+                          ×
+                        </button>
                       </div>
                     </el-form-item>
                   </div>
-                  <div style="width: 50%; display: flex">
+                  <div style="width: 50%; display: flex; align-items: center">
                     <strong>Approved by</strong>
                     <el-form-item
                       prop="reviewBy"
+                      style="flex: 1; margin-bottom: 0"
                       @contextmenu="
                         handleRightClick($event, $el, form.wpsNoRev + '-reviewBy')
                       "
                     >
-                      <img
-                        v-if="form.reviewedSignUrl"
-                        style="
-                          width: 110px;
-                          height: 30px;
-                          object-fit: contain;
-                          position: absolute;
-                          margin-top: -10px;
-                        "
-                        :src="url + form.reviewedSignUrl"
-                      />
-                      <div class="bzr">
-                        <el-autocomplete
-                          placeholder=""
-                          v-model="form.reviewBy"
-                          clearable
-                          :fetch-suggestions="queryCreateBySuggestions"
-                          value-key="userName"
-                          @select="handleSelectuser1"
-                          style="width: 100%; opacity: 0.4"
+                      <div
+                        class="reviewer-sign"
+                        :class="{
+                          'is-editable': canEditReviewer,
+                          'has-sign': !!form.reviewedSignUrl,
+                        }"
+                        :title="canEditReviewer ? undefined : '仅审核时可选择审核人'"
+                      >
+                        <img
+                          v-if="form.reviewedSignUrl"
+                          class="reviewer-sign__img"
+                          :src="url + form.reviewedSignUrl"
+                          alt=""
+                        />
+                        <div
+                          v-if="canEditReviewer"
+                          class="reviewer-sign__editor"
+                          :class="{ bzr: !!form.reviewedSignUrl }"
                         >
-                          <!-- 自定义下拉选项 -->
-                          <template #default="{ item }">
-                            <div
-                              style="
-                                display: flex;
-                                align-items: center;
-                                justify-content: space-between;
-                              "
-                            >
-                              <div>
-                                <span style="font-weight: 500">{{ item.userId }}</span>
-                                <span style="font-size: 10px; margin-left: 10px">
-                                  {{ item.userName }}
-                                </span>
+                          <el-autocomplete
+                            ref="reviewerInputRef"
+                            placeholder=""
+                            v-model="form.reviewBy"
+                            clearable
+                            :fetch-suggestions="queryReviewerSuggestions"
+                            value-key="userName"
+                            @select="handleSelectuser1"
+                            @clear="clearReviewer"
+                          >
+                            <template #default="{ item }">
+                              <div
+                                style="
+                                  display: flex;
+                                  align-items: center;
+                                  justify-content: space-between;
+                                "
+                              >
+                                <div>
+                                  <span style="font-weight: 500">{{ item.userId }}</span>
+                                  <span style="font-size: 10px; margin-left: 10px">
+                                    {{ item.userName }}
+                                  </span>
+                                </div>
+                                <el-tag size="small" type="info">{{
+                                  item.userSignList.length
+                                }}</el-tag>
                               </div>
-                              <el-tag size="small" type="info">{{
-                                item.userSignList.length
-                              }}</el-tag>
-                            </div>
-                          </template>
-                        </el-autocomplete>
+                            </template>
+                          </el-autocomplete>
+                        </div>
+                        <span
+                          v-else-if="!form.reviewedSignUrl"
+                          class="reviewer-sign__name"
+                        >{{ form.reviewBy }}</span>
+                        <button
+                          v-if="canEditReviewer && (form.reviewBy || form.reviewedSignUrl)"
+                          type="button"
+                          class="reviewer-sign__clear"
+                          title="清除审核人"
+                          @mousedown.prevent
+                          @click.stop="clearReviewer"
+                        >
+                          ×
+                        </button>
                       </div>
                     </el-form-item>
                   </div>
@@ -3222,7 +2051,7 @@
 </template>
 
 <script setup name="ped">
-import { onMounted, ref, getCurrentInstance } from "vue"
+import { computed, nextTick, onMounted, ref, watch, getCurrentInstance } from "vue"
 const { proxy } = getCurrentInstance()
 import {
   WPS_G02_get,
@@ -3236,8 +2065,13 @@ import html2pdf from "html2pdf.js"
 import ProgressBar from "@/components/ProgressBar/index.vue"
 import request from "@/utils/request"
 import PQR from "@/views/soldering/nationalStandard/components/components/pqr.vue"
+import GbGasAutocomplete from "@/components/GbGasAutocomplete/index.vue"
+import {
+  rememberGbGasFields,
+  rememberGbGasPair,
+  useGasLocalStore,
+} from "@/components/GbGasAutocomplete/useGasLocalStore.js"
 const url = import.meta.env.VITE_APP_BASE_API
-const otherMaterials = ref([]) //下拉框
 const props = defineProps({
   tableData: {
     type: Array,
@@ -3251,10 +2085,6 @@ const isSaving = ref(false)
 const isGeneratingPdf = ref(false)
 // 防止 Ctrl+V 重复触发上传
 const isUploading = ref(false)
-const weldProcName = ref()
-const fillerMetalName = ref()
-const fillerMetalSize = ref([])
-const fillerMetalSizeMap = ref({})
 // 图片右键菜单相关
 const contextMenuVisible = ref(false)
 const contextMenuPosition = ref({ x: 0, y: 0 })
@@ -3337,12 +2167,14 @@ const form = ref({
   preparedDate: "", // 编制日期 (Date)
   approvedDate: "", // 批准日期 (Date)
   pdfPath: "", // 当前船标 WPS 表单生成并上传后的 PDF 文件路径
+  imgPath: "", // 报告单截图上传后的服务器路径
 })
 
 const createElectricalRow = () => ({
   run: "", // 焊道 (run)
   weldingProcess: "", // 焊接方法 (Welding Process)
   fillerMaterial: "", // 焊材及规格 (Size of filler material)
+  fillerMaterials: "", // 焊材规格
   current: "~", // 电流 (current A)
   voltage: "", // 电压 (voltage V)
   type: "", // 电源种类及极性 (type of current/polarity)
@@ -3355,15 +2187,169 @@ const rules = ref({})
 
 // 用于判断表单是否可编辑
 const disabled = ref(false)
+
+/** 表单可编辑时允许选择或清除编制人 */
+const canEditPreparer = computed(() => !disabled.value)
+
+/** 已提交、待审核时才允许选择或清除审核人 */
+const canEditReviewer = computed(() => {
+  if (disabled.value) return false
+  const status = form.value?.wpsStatus ?? form.value?.status
+  return String(status ?? "") === "1"
+})
 // 用于判断展示哪一个模板
 const selectedType = ref("船标")
+
+const pedAutosize = { minRows: 1 }
+
+const pedInputStyle = {
+  fontSize: "10px",
+  boxShadow: "none",
+  outline: "none",
+  border: "none",
+  borderBottom: "none",
+  borderRadius: "0",
+  background: "transparent",
+  padding: "0 4px 2px",
+  width: "100%",
+  lineHeight: "18px",
+  resize: "none",
+}
+
+const pedTableCellInputStyle = {
+  fontSize: "10px",
+  boxShadow: "none",
+  outline: "none",
+  border: "none",
+  borderBottom: "none",
+  borderRadius: "0",
+  background: "transparent",
+  textAlign: "center",
+  padding: "0 2px",
+  width: "100%",
+  lineHeight: "1.35",
+  resize: "none",
+  "--el-input-border-color": "transparent",
+  "--el-input-hover-border-color": "transparent",
+  "--el-input-focus-border-color": "transparent",
+}
+
+const PED_FIELD_CONFIGS = [
+  { storageKey: "ped_prepare_and_clean_options", gasField: "prepareAndClean", apiKey: "坡口制备和清洁方法" },
+  { storageKey: "ped_material_designation_options", gasField: "materialDesignation", apiKey: "母材组别" },
+  { storageKey: "ped_joint_and_weld_type_options", gasField: "jointAndWeldType", apiKey: "接头和焊缝形式" },
+  { storageKey: "ped_material_thickness_options", gasField: "materialThickness", apiKey: "母材厚度" },
+  { storageKey: "ped_weld_metal_thickness_options", gasField: "weldMetalThickness", apiKey: "焊缝金属厚度" },
+  { storageKey: "ped_outside_diameter_options", gasField: "outsideDiameter", apiKey: "外径" },
+  { storageKey: "ped_throat_thickness_options", gasField: "throatThickness", apiKey: "角焊缝喉高" },
+  { storageKey: "ped_degree_of_mechanization_options", gasField: "degreeOfMechanization", apiKey: "自动化程度" },
+  { storageKey: "ped_mode_of_metal_transfer_options", gasField: "modeOfMetalTransfer", apiKey: "熔滴过渡形式" },
+  { storageKey: "ped_weld_position_options", gasField: "weldPosition", apiKey: "焊接位置" },
+  { storageKey: "ped_filler_material_designation_options", gasField: "fillerMaterialDesignation", apiKey: "填充金属型号和厂家" },
+  { storageKey: "ped_baking_or_drying_options", gasField: "bakingOrDrying", apiKey: "焊材烘烤和干燥要求" },
+  { storageKey: "ped_shielding_gas_options", gasField: "shieldingGas", apiKey: "气体" },
+  { storageKey: "ped_shielding_flow_rate_options", gasField: "shieldingFlowRate", apiKey: "气体流量" },
+  { storageKey: "ped_trailing_gas_options", gasField: "trailingGas", apiKey: "气体" },
+  { storageKey: "ped_trailing_flow_rate_options", gasField: "trailingFlowRate", apiKey: "气体流量" },
+  { storageKey: "ped_backing_gas_options", gasField: "backingGas", apiKey: "气体" },
+  { storageKey: "ped_backing_flow_rate_options", gasField: "backingFlowRate", apiKey: "气体流量" },
+  { storageKey: "ped_plasma_gas_options", gasField: "plasmaGas", apiKey: "气体" },
+  { storageKey: "ped_plasma_flow_rate_options", gasField: "plasmaFlowRate", apiKey: "气体流量" },
+  { storageKey: "ped_tungsten_type_options", gasField: "tungstenType", apiKey: "钨极类型及直径" },
+  { storageKey: "ped_other_information_options", gasField: "otherInformation", apiKey: "其他信息" },
+  { storageKey: "ped_back_gouging_details_options", gasField: "backGougingDetails", apiKey: "背面清根/衬垫细节" },
+  { storageKey: "ped_weaving_max_width_options", gasField: "weavingMaxWidth", apiKey: "摆动焊（焊道最大宽度）" },
+  { storageKey: "ped_preheat_temp_options", gasField: "preheatTemp", apiKey: "预热温度" },
+  { storageKey: "ped_oscillation_options", gasField: "oscillation", apiKey: "摆动参数" },
+  { storageKey: "ped_inter_pass_temp_options", gasField: "interPassTemp", apiKey: "层间温度" },
+  { storageKey: "ped_pulse_weld_details_options", gasField: "pulseWeldDetails", apiKey: "脉冲焊接细节" },
+  { storageKey: "ped_post_heat_options", gasField: "postHeat", apiKey: "后热" },
+  { storageKey: "ped_contact_tube_to_work_distance_options", gasField: "contactTubeToWorkDistance", apiKey: "导电嘴至工件距离" },
+  { storageKey: "ped_post_heat_temp_options", gasField: "postHeatTemp", apiKey: "后热温度" },
+  { storageKey: "ped_plasma_weld_details_options", gasField: "plasmaWeldDetails", apiKey: "等离子焊接细节" },
+  { storageKey: "ped_postweld_heat_treatment_options", gasField: "postweldHeatTreatment", apiKey: "焊后热处理/或时效" },
+  { storageKey: "ped_torch_angle_options", gasField: "torchAngle", apiKey: "焊炬角度" },
+  { storageKey: "ped_time_temp_method_options", gasField: "timeTempMethod", apiKey: "时间、温度、方式" },
+  { storageKey: "ped_heating_and_cooling_rates_options", gasField: "heatingAndCoolingRates", apiKey: "加热和冷却速度" },
+]
+
+const PED_TABLE_SEED_CONFIGS = [
+  { storageKey: "ped_table_run_options", apiKey: "焊层/焊道" },
+  { storageKey: "ped_table_welding_process_options", apiKey: "焊接方法" },
+  { storageKey: "ped_table_filler_material_options", apiKey: "焊材牌号" },
+  { storageKey: "ped_table_current_options", apiKey: "电流" },
+  { storageKey: "ped_table_type_options", apiKey: "极性" },
+  { storageKey: "ped_table_heat_input_options", apiKey: "热输入" },
+]
+
+const seedPedTableOptions = data => {
+  PED_TABLE_SEED_CONFIGS.forEach(({ storageKey, apiKey }) => {
+    ;(data?.[apiKey] || []).forEach(opt => rememberGbGasPair(storageKey, opt))
+  })
+  ;(data?.["最小预热温度"] || []).forEach(opt =>
+    rememberGbGasPair("ped_table_heat_input_options", opt),
+  )
+}
+
+const rememberPedTableOptionsFromForm = () => {
+  ;(form.value?.dataSource || []).forEach(row => {
+    rememberGbGasPair("ped_table_run_options", row.run)
+    rememberGbGasPair("ped_table_welding_process_options", row.weldingProcess)
+    rememberGbGasPair("ped_table_filler_material_options", row.fillerMaterial)
+    rememberGbGasPair(
+      "ped_table_filler_material_size_options",
+      row.fillerMaterial,
+      row.fillerMaterials,
+    )
+    rememberGbGasPair("ped_table_current_options", row.current)
+    rememberGbGasPair("ped_table_type_options", row.type)
+    rememberGbGasPair("ped_table_heat_input_options", row.heatInput)
+  })
+}
+
+const seedPedAutocompleteOptions = async () => {
+  try {
+    let data = null
+    try {
+      data = JSON.parse(localStorage.getItem("optlist"))
+    } catch {
+      data = null
+    }
+    if (!data) {
+      const res = await WPS_G10_get({ wpsType: selectedType.value })
+      if (res?.code !== 200) return
+      localStorage.setItem("optlist", JSON.stringify(res.data))
+      data = res.data
+    }
+    PED_FIELD_CONFIGS.forEach(({ storageKey, apiKey }) => {
+      ;(data?.[apiKey] || []).forEach(opt => rememberGbGasPair(storageKey, opt))
+    })
+    seedPedTableOptions(data)
+  } catch {
+    // ignore seed failures
+  }
+}
+
+const rememberPedLocalOptionsFromForm = () => {
+  rememberGbGasFields(form.value, PED_FIELD_CONFIGS)
+  rememberPedTableOptionsFromForm()
+}
+
 const pqr = ref(null)
 const handlewpsnopqr = () => {
-  pqr.value.open(form.value.wpsType)
+  pqr.value.open(form.value.wpsType, form.value.wpqrNo)
 }
 const selectionprq = pqr => {
-  form.value.wpqrNo = pqr
+  form.value.wpqrNo = Array.isArray(pqr) ? pqr.filter(Boolean).join(",") : pqr || ""
 }
+const wpqrNoList = computed(() => {
+  const raw = form.value.wpqrNo
+  if (raw == null || raw === "") return []
+  return String(raw)
+    .split(/[,，;；\n]+/)
+    .map(item => item.trim())
+    .filter(Boolean)
+})
 function getWpsNoRev(formValue) {
   const wpsNo = formValue?.wpsNo || "WPS"
   const wpsRev =
@@ -3414,7 +2400,7 @@ const handleWpsNoRevSelect = async selectedItem => {
     return
   }
 
-  const response = await WPS_G02_get({ wpsId: selectedItem.wpsId })
+  const response = await WPS_G02_get({ wpsId: selectedItem.wpsId,type: selectedItem.wpsType? selectedItem.wpsType : selectedType.value })
   if (response.code !== 200 || !response.data) {
     ElMessage.error(response.msg || "获取WPS详情失败")
     return
@@ -3473,6 +2459,8 @@ const showFun = (formValue, editble, isDisabled) => {
             ? soutd
             : createDefaultDataSource(),
       })
+    rememberPedLocalOptionsFromForm()
+    seedPedAutocompleteOptions()
   } else {
     jdImgPath.value = null
     weldImgPath.value = null
@@ -3576,6 +2564,7 @@ const showFun = (formValue, editble, isDisabled) => {
       preparedDate: "", // 编制日期 (Date)
       approvedDate: "", // 批准日期 (Date)
       pdfPath: "", // 当前船标 WPS 表单生成并上传后的 PDF 文件路径
+      imgPath: "",
     }
   }
 
@@ -3595,6 +2584,10 @@ const triggerUpload = () => {
   }
   fileInput.value?.click()
 }
+
+
+
+
 const triggerUploadD = () => {
   imgtype.value = 1
   if (disabled.value) {
@@ -3830,22 +2823,6 @@ const deleteImageFromContext = () => {
   hideImageContextMenu()
 }
 /**===================================上传简图部分代码结束================================================ */
-// 可选：监听下拉菜单显示/隐藏
-const handleVisibleChange = async (visible, key) => {
-  const strogelist = JSON.parse(localStorage.getItem("optlist"))
-  if (strogelist) {
-    otherMaterials.value = strogelist[key]
-  } else {
-    let params = {
-      wpsType: selectedType.value,
-    }
-    let res = await WPS_G10_get(params)
-    if (res.code == 200) {
-      localStorage.setItem("optlist", JSON.stringify(res.data))
-      otherMaterials.value = res.data[key]
-    }
-  }
-}
 /*用户图片*/
 const userList = ref([])
 const queryCreateBySuggestions = (queryString, cb) => {
@@ -3863,25 +2840,95 @@ const queryCreateBySuggestions = (queryString, cb) => {
   // 通过回调返回结果
   cb(results)
 }
-// 选中时的回调
+const queryReviewerSuggestions = (queryString, cb) => {
+  if (!canEditReviewer.value) {
+    cb([])
+    return
+  }
+  queryCreateBySuggestions(queryString, cb)
+}
+
+const preparerInputRef = ref(null)
+let preparerClearing = false
+
 const handleSelectuser = item => {
-  console.log("选中了：", item)
-  if (item.userSignList && typeof item.userSignList === "object") {
-    const values = Object.values(item.userSignList)
-    const randomIndex = Math.floor(Math.random() * values.length)
-    form.value.preparedSignUrl = values[randomIndex]
+  if (preparerClearing || !canEditPreparer.value) return
+  form.value.preparedBy = item?.userName ?? ""
+  const signList = item?.userSignList
+  if (signList && typeof signList === "object") {
+    const values = Object.values(signList).filter(Boolean)
+    form.value.preparedSignUrl = values.length
+      ? values[Math.floor(Math.random() * values.length)]
+      : ""
+    return
   }
+  form.value.preparedSignUrl = ""
 }
+
+const clearPreparer = () => {
+  preparerClearing = true
+  form.value.preparedBy = ""
+  form.value.preparedSignUrl = ""
+  preparerInputRef.value?.blur?.()
+  nextTick(() => {
+    form.value.preparedBy = ""
+    form.value.preparedSignUrl = ""
+    window.setTimeout(() => {
+      preparerClearing = false
+    }, 200)
+  })
+}
+
+watch(
+  () => form.value.preparedBy,
+  value => {
+    if (!String(value ?? "").trim()) {
+      form.value.preparedSignUrl = ""
+    }
+  },
+)
+
+const reviewerInputRef = ref(null)
+let reviewerClearing = false
+
 const handleSelectuser1 = item => {
-  console.log("选中了：", item)
-  if (item.userSignList && typeof item.userSignList === "object") {
-    const values = Object.values(item.userSignList)
-    const randomIndex = Math.floor(Math.random() * values.length)
-    form.value.reviewedSignUrl = values[randomIndex]
+  if (reviewerClearing || !canEditReviewer.value) return
+  form.value.reviewBy = item?.userName ?? ""
+  const signList = item?.userSignList
+  if (signList && typeof signList === "object") {
+    const values = Object.values(signList).filter(Boolean)
+    form.value.reviewedSignUrl = values.length
+      ? values[Math.floor(Math.random() * values.length)]
+      : ""
+    return
   }
+  form.value.reviewedSignUrl = ""
 }
+
+const clearReviewer = () => {
+  reviewerClearing = true
+  form.value.reviewBy = ""
+  form.value.reviewedSignUrl = ""
+  reviewerInputRef.value?.blur?.()
+  nextTick(() => {
+    form.value.reviewBy = ""
+    form.value.reviewedSignUrl = ""
+    window.setTimeout(() => {
+      reviewerClearing = false
+    }, 200)
+  })
+}
+
+watch(
+  () => form.value.reviewBy,
+  value => {
+    if (!String(value ?? "").trim()) {
+      form.value.reviewedSignUrl = ""
+    }
+  },
+)
 /**
- * 供父组件调用：校验表单并保存船标 WPS 数据，不生成、不上传 PDF。
+ * 供父组件调用：校验表单，生成报告图片并保存船标 WPS 数据（PDF 仍单独生成）。
  */
 const saveWpsForm = async () => {
   if (isSaving.value) {
@@ -3897,6 +2944,11 @@ const saveWpsForm = async () => {
   }
 
   isSaving.value = true
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    text: "正在生成报告图片并保存，请稍候",
+    background: "rgba(0, 0, 0, 0.65)",
+  })
   try {
     await sava()
     return true
@@ -3905,6 +2957,7 @@ const saveWpsForm = async () => {
     ElMessage.error(error?.message || "保存失败")
     return false
   } finally {
+    loadingInstance.close()
     isSaving.value = false
   }
 }
@@ -3964,145 +3017,201 @@ const handleGeneratePdf = async () => {
 }
 
 /**
- * 将当前船标 WPS 表单生成 A4 竖向 PDF 文件。
+ * 克隆并挂载船标 WPS 报告 DOM（与 PDF / 保存截图共用）。
  */
-const createPdfFile = async () => {
+const mountPedReportExportClone = async () => {
   const origin = document.getElementById("wpsPrintArea")
   if (!origin) {
     throw new Error("未找到船标WPS表单，保存已中止")
   }
 
-  let renderHost = null
-  try {
-    const clone = origin.cloneNode(true)
-    // 处理输入框
-    clone.querySelectorAll(".el-input__inner, .el-textarea__inner").forEach(el => {
-      const value = el.value || el.textContent || ""
-      const span = document.createElement("span")
-      span.textContent = value || ""
-      span.style.display = "inline-block"
-      span.style.minWidth = "40px"
-      span.style.padding = "0 2px"
-      span.style.textAlign = "center"
-      el.parentElement?.parentElement?.replaceChild(span, el.parentElement)
-    })
-    const originElements = [origin, ...origin.querySelectorAll("*")]
-    const cloneElements = [clone, ...clone.querySelectorAll("*")]
-    const originControls = origin.querySelectorAll("input, textarea, select")
-    const cloneControls = clone.querySelectorAll("input, textarea, select")
+  const clone = origin.cloneNode(true)
+  clone.querySelectorAll(".reviewer-sign__clear").forEach(el => el.remove())
+  clone.querySelectorAll(".el-input__inner, .el-textarea__inner").forEach(el => {
+    const value = el.value || el.textContent || ""
+    const span = document.createElement("span")
+    span.textContent = value || ""
+    span.style.display = "inline-block"
+    span.style.minWidth = "40px"
+    span.style.padding = "0 2px"
+    span.style.textAlign = "center"
+    el.parentElement?.parentElement?.replaceChild(span, el.parentElement)
+  })
+  const originElements = [origin, ...origin.querySelectorAll("*")]
+  const cloneElements = [clone, ...clone.querySelectorAll("*")]
+  const originControls = origin.querySelectorAll("input, textarea, select")
+  const cloneControls = clone.querySelectorAll("input, textarea, select")
 
-    // 克隆节点脱离原父级后会丢失继承样式，复制实际文字样式。
-    originElements.forEach((originElement, index) => {
-      const cloneElement = cloneElements[index]
-      if (!cloneElement) return
-      const hasDirectText = Array.from(originElement.childNodes).some(
-        node => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
-      )
-      if (index !== 0 && !hasDirectText) return
-
-      const computedStyle = getComputedStyle(originElement)
-      cloneElement.style.color = computedStyle.color
-      cloneElement.style.fontFamily = computedStyle.fontFamily
-      cloneElement.style.fontSize = computedStyle.fontSize
-      cloneElement.style.fontWeight = computedStyle.fontWeight
-      cloneElement.style.fontStyle = computedStyle.fontStyle
-      cloneElement.style.lineHeight = computedStyle.lineHeight
-      cloneElement.style.letterSpacing = computedStyle.letterSpacing
-      cloneElement.style.webkitTextFillColor = computedStyle.color
-    })
-
-    // 将实时控件值同步到克隆节点，避免 PDF 中出现空值。
-    originControls.forEach((control, index) => {
-      const cloneControl = cloneControls[index]
-      if (!cloneControl) return
-      // 文件输入框不允许程序化设置 value，跳过
-      if (cloneControl.type === "file") return
-
-      cloneControl.value = control.value
-      cloneControl.setAttribute("value", control.value)
-      if (cloneControl.tagName === "TEXTAREA") {
-        cloneControl.textContent = control.value
-      }
-    })
-
-    // 将输入控件转换为静态文本，保持竖向页面布局稳定。
-    clone.querySelectorAll(".el-input").forEach(input => {
-      const inner = input.querySelector(".el-input__inner")
-      if (!inner) return
-
-      const field = document.createElement("span")
-      const appendText = input
-        .querySelector(".el-input-group__append")
-        ?.textContent?.trim()
-      field.textContent = inner.value || inner.getAttribute("placeholder") || ""
-      field.style.cssText =
-        "display:flex;align-items:center;width:100%;min-height:24px;padding:0 4px;border:0;border-bottom:1px solid #333;border-radius:0;box-shadow:none;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;"
-      if (input.classList.contains("el-date-editor")) {
-        field.style.whiteSpace = "nowrap"
-      }
-
-      if (appendText) {
-        const append = document.createElement("span")
-        append.textContent = appendText
-        append.style.cssText = "margin-left:auto;padding-left:4px;color:#909399;"
-        field.appendChild(append)
-      }
-
-      input.replaceWith(field)
-    })
-
-    // 将多行输入框转换为静态文本，防止表格列宽被撑开。
-    clone.querySelectorAll(".el-textarea").forEach(textarea => {
-      const inner = textarea.querySelector(".el-textarea__inner")
-      if (!inner) return
-
-      const field = document.createElement("span")
-      field.textContent = inner.value || inner.getAttribute("placeholder") || ""
-      field.style.cssText =
-        "display:block;width:100%;min-height:24px;padding:2px 4px;border:0;border-bottom:1px solid #333;border-radius:0;box-shadow:none;white-space:pre-wrap;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;"
-      textarea.replaceWith(field)
-    })
-
-    // 使用绝对图片地址，确保 html2canvas 能加载接口返回的图片。
-    const originImages = origin.querySelectorAll("img")
-    const cloneImages = clone.querySelectorAll("img")
-    originImages.forEach((image, index) => {
-      if (cloneImages[index]) {
-        cloneImages[index].src = image.src
-      }
-    })
-
-    // 按 A4 竖向扣除 3mm 页边距后的宽度进行离屏排版。
-    renderHost = document.createElement("div")
-    renderHost.style.cssText =
-      "position:fixed;left:-100000px;top:0;width:204mm;background:#fff;z-index:-1;"
-    clone.style.width = "204mm"
-    clone.style.minHeight = "0"
-    clone.style.height = "auto"
-    clone.style.margin = "0"
-    clone.style.display = "block"
-    clone.style.boxSizing = "border-box"
-    clone.style.overflow = "visible"
-
-    clone.querySelectorAll("table").forEach(table => {
-      table.style.width = "100%"
-      table.style.tableLayout = "fixed"
-    })
-
-    renderHost.appendChild(clone)
-    document.body.appendChild(renderHost)
-    await document.fonts?.ready
-
-    // 等待克隆节点中的图片完成加载，避免 PDF 中出现空白。
-    await Promise.all(
-      Array.from(clone.querySelectorAll("img")).map(image => {
-        if (image.complete) return Promise.resolve()
-        return new Promise(resolve => {
-          image.onload = resolve
-          image.onerror = resolve
-        })
-      }),
+  originElements.forEach((originElement, index) => {
+    const cloneElement = cloneElements[index]
+    if (!cloneElement) return
+    const hasDirectText = Array.from(originElement.childNodes).some(
+      node => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
     )
+    if (index !== 0 && !hasDirectText) return
+
+    const computedStyle = getComputedStyle(originElement)
+    cloneElement.style.color = computedStyle.color
+    cloneElement.style.fontFamily = computedStyle.fontFamily
+    cloneElement.style.fontSize = computedStyle.fontSize
+    cloneElement.style.fontWeight = computedStyle.fontWeight
+    cloneElement.style.fontStyle = computedStyle.fontStyle
+    cloneElement.style.lineHeight = computedStyle.lineHeight
+    cloneElement.style.letterSpacing = computedStyle.letterSpacing
+    cloneElement.style.webkitTextFillColor = computedStyle.color
+  })
+
+  originControls.forEach((control, index) => {
+    const cloneControl = cloneControls[index]
+    if (!cloneControl) return
+    if (cloneControl.type === "file") return
+
+    cloneControl.value = control.value
+    cloneControl.setAttribute("value", control.value)
+    if (cloneControl.tagName === "TEXTAREA") {
+      cloneControl.textContent = control.value
+    }
+  })
+
+  clone.querySelectorAll(".el-input").forEach(input => {
+    const inner = input.querySelector(".el-input__inner")
+    if (!inner) return
+
+    const field = document.createElement("span")
+    const appendText = input.querySelector(".el-input-group__append")?.textContent?.trim()
+    field.textContent = inner.value || inner.getAttribute("placeholder") || ""
+    field.style.cssText =
+      "display:flex;align-items:center;width:100%;min-height:24px;padding:0 4px;border:0;border-bottom:1px solid #333;border-radius:0;box-shadow:none;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;"
+    if (input.classList.contains("el-date-editor")) {
+      field.style.whiteSpace = "nowrap"
+    }
+
+    if (appendText) {
+      const append = document.createElement("span")
+      append.textContent = appendText
+      append.style.cssText = "margin-left:auto;padding-left:4px;color:#909399;"
+      field.appendChild(append)
+    }
+
+    input.replaceWith(field)
+  })
+
+  clone.querySelectorAll(".el-textarea").forEach(textarea => {
+    const inner = textarea.querySelector(".el-textarea__inner")
+    if (!inner) return
+
+    const field = document.createElement("span")
+    field.textContent = inner.value || inner.getAttribute("placeholder") || ""
+    field.style.cssText =
+      "display:block;width:100%;min-height:24px;padding:2px 4px;border:0;border-bottom:1px solid #333;border-radius:0;box-shadow:none;white-space:pre-wrap;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;"
+    textarea.replaceWith(field)
+  })
+
+  const originImages = origin.querySelectorAll("img")
+  const cloneImages = clone.querySelectorAll("img")
+  originImages.forEach((image, index) => {
+    if (cloneImages[index]) {
+      cloneImages[index].src = image.src
+    }
+  })
+
+  const renderHost = document.createElement("div")
+  renderHost.style.cssText =
+    "position:fixed;left:-100000px;top:0;width:204mm;background:#fff;z-index:-1;"
+  clone.style.width = "204mm"
+  clone.style.minHeight = "0"
+  clone.style.height = "auto"
+  clone.style.margin = "0"
+  clone.style.display = "block"
+  clone.style.boxSizing = "border-box"
+  clone.style.overflow = "visible"
+
+  clone.querySelectorAll("table").forEach(table => {
+    table.style.width = "100%"
+    table.style.tableLayout = "fixed"
+  })
+
+  renderHost.appendChild(clone)
+  document.body.appendChild(renderHost)
+  await document.fonts?.ready
+
+  await Promise.all(
+    Array.from(clone.querySelectorAll("img")).map(image => {
+      if (image.complete) return Promise.resolve()
+      return new Promise(resolve => {
+        image.onload = resolve
+        image.onerror = resolve
+      })
+    }),
+  )
+
+  const cleanup = () => {
+    renderHost.remove()
+  }
+
+  return { clone, cleanup }
+}
+
+const PED_CAPTURE_HTML2CANVAS = {
+  scale: 1.5,
+  useCORS: true,
+  allowTaint: false,
+  backgroundColor: "#ffffff",
+  logging: false,
+}
+
+/**
+ * 将船标 WPS 报告截图为 PNG Blob。
+ */
+const captureReportBlob = async () => {
+  let cleanup = null
+  try {
+    const mounted = await mountPedReportExportClone()
+    cleanup = mounted.cleanup
+    const { clone } = mounted
+
+    const worker = html2pdf()
+      .set({
+        margin: 0,
+        image: { type: "jpeg", quality: 0.92 },
+        html2canvas: {
+          ...PED_CAPTURE_HTML2CANVAS,
+          windowWidth: clone.scrollWidth,
+        },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      })
+      .from(clone)
+
+    await worker.toCanvas()
+    const canvas = await worker.get("canvas")
+    if (!canvas) {
+      throw new Error("报告图片生成失败，保存已中止")
+    }
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        blob => {
+          if (blob?.size) resolve(blob)
+          else reject(new Error("报告图片生成失败，保存已中止"))
+        },
+        "image/png",
+        0.92,
+      )
+    })
+  } finally {
+    cleanup?.()
+  }
+}
+
+/**
+ * 将当前船标 WPS 表单生成 A4 竖向 PDF 文件。
+ */
+const createPdfFile = async () => {
+  let cleanup = null
+  try {
+    const mounted = await mountPedReportExportClone()
+    cleanup = mounted.cleanup
+    const { clone } = mounted
 
     const rawName = form.value.wpsNoRev || form.value.wpsNo || `PED-WPS-${Date.now()}`
     const fileName = `${String(rawName).replace(/[\\/:*?"<>|]/g, "_")}.pdf`
@@ -4111,11 +3220,8 @@ const createPdfFile = async () => {
         margin: [3, 3, 3, 3],
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: {
+          ...PED_CAPTURE_HTML2CANVAS,
           scale: 2,
-          useCORS: true,
-          allowTaint: false,
-          backgroundColor: "#ffffff",
-          logging: false,
           windowWidth: clone.scrollWidth,
         },
         jsPDF: {
@@ -4142,7 +3248,7 @@ const createPdfFile = async () => {
     console.error("船标WPS PDF生成失败:", error)
     throw new Error(`PDF生成失败，保存已中止：${error?.message || "未知错误"}`)
   } finally {
-    renderHost?.remove()
+    cleanup?.()
   }
 }
 
@@ -4176,10 +3282,38 @@ const uploadPdfFile = async pdfFile => {
   }
 }
 
+// 上传报告单截图到服务器，返回相对路径（供 imgPath 提交）
+const uploadImageBlob = async blob => {
+  const rawName = form.value.wpsNoRev || form.value.wpsNo || `PED-WPS-${Date.now()}`
+  const safeName = String(rawName).replace(/[\\/:*?"<>|]/g, "_")
+  const formData = new FormData()
+  formData.append("file", blob, `${safeName}-${Date.now()}.png`)
+  formData.append("pathName", "wpsfile")
+
+  const res = await request({
+    url: "/common/upload",
+    method: "post",
+    data: formData,
+    headers: {
+      repeatSubmit: false,
+      "Content-Type": "multipart/form-data",
+    },
+  })
+  if (res.code !== 200 || !res.fileName) {
+    throw new Error(res.msg || "图片上传失败")
+  }
+  return res.fileName
+}
+
 /**
- * 将船标 WPS 数据提交到保存接口，PDF 路径由生成 PDF 按钮通过 WPS_G15_get 单独保存。
+ * 生成报告截图并提交船标 WPS 数据；PDF 路径仍由生成 PDF 按钮通过 WPS_G15_get 单独保存。
  */
 const sava = async () => {
+  // rememberPedLocalOptionsFromForm()
+
+  // const blob = await captureReportBlob()
+  // const imgPath = await uploadImageBlob(blob)
+
   const { pdfPath: _pdfPath, ...formData } = form.value
   const soutd = form.value.dataSource.map(item => ({
     ...item, // 保留原属性
@@ -4191,6 +3325,7 @@ const sava = async () => {
     ...formData,
     jdImgPath: jdImgPath.value,
     weldImgPath: weldImgPath.value,
+    // imgPath,
     dataSource: soutd,
     wpsNo: form.value.wpsNoRev.split("/")[0] || "",
     wpsRev: form.value.wpsNoRev.split("/")[1] || "",
@@ -4207,6 +3342,7 @@ const sava = async () => {
   if (savedWpsId) {
     form.value.wpsId = savedWpsId
   }
+  // form.value.imgPath = imgPath
   return savedWpsId
 }
 
@@ -4298,6 +3434,21 @@ const printWpsForm = () => {
 
 .el-autocomplete,.el-input {
     border: none !important;
+}
+.ped-autocomplete .el-textarea,
+.ped-autocomplete .el-textarea__inner,
+.no-border-textarea .el-textarea__inner {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+}
+.ped-autocomplete .el-textarea__inner,
+.no-border-textarea .el-textarea__inner {
+    border-bottom: 1px solid #000 !important;
+    font-size: 10px !important;
+    padding: 0 2px !important;
+    resize: none !important;
 }
 span {
     text-align: center;
@@ -4439,76 +3590,11 @@ textarea{text-align: center}
   }
 }
 
-const filterSuggestionList = (list = [], queryString = "", cb) => {
-  const keyword = String(queryString ?? "")
-    .trim()
-    .toLowerCase()
-  const suggestions = list
-    .filter(item => {
-      if (!keyword) return true
-      return String(item).toLowerCase().includes(keyword)
-    })
-    .map(item => ({ value: item }))
-
-  cb(suggestions)
-}
-const queryweldingProcessSuggestions = (queryString, cb) => {
-  filterSuggestionList(weldProcName.value, queryString, cb)
-}
-const createDropdownSuggestions = key => {
-  return (queryString, cb) => {
-    const stroglist = JSON.parse(localStorage.getItem("optlist"))
-    filterSuggestionList(stroglist[key], queryString, cb)
-  }
-}
-const getFillerMetalSizeOptions = hcName => {
-  const normalizedHcName = String(hcName ?? "").trim()
-  if (!normalizedHcName) return fillerMetalSize.value
-
-  return fillerMetalSizeMap.value[normalizedHcName] || []
-}
-const queryWeldLayerSuggestions = createDropdownSuggestions("焊层/焊道")
-const queryheatInputSuggestions = createDropdownSuggestions("最小预热温度")
-const querytypeSuggestions = createDropdownSuggestions("极性")
-const querdlSuggestions = createDropdownSuggestions("电流")
-const queryFillerMetalNameSuggestions = (queryString, cb) => {
-  filterSuggestionList(fillerMetalName.value, queryString, cb)
-}
-
-const queryFillerMetalSizeSuggestions = (hcName, queryString, cb) => {
-  filterSuggestionList(getFillerMetalSizeOptions(hcName), queryString, cb)
-}
-const mergeUniqueList = (source = [], append = []) => {
-  return [...new Set([...source, ...append])]
-}
-const syncFillerMetalDropdownData = fillerMetalList => {
-  if (!Array.isArray(fillerMetalList)) return
-
-  const fillerMetalNameSet = new Set(fillerMetalName.value)
-  const fillerMetalSizeSet = new Set(fillerMetalSize.value)
-  const sizeMap = fillerMetalSizeMap.value
-
-  fillerMetalList.forEach(item => {
-    const hcName = String(item?.hcName ?? "").trim()
-    const hcSize = String(item?.hcSize ?? "").trim()
-    if (!hcName || !hcSize) return
-
-    fillerMetalNameSet.add(hcName)
-    fillerMetalSizeSet.add(hcSize)
-    sizeMap[hcName] = mergeUniqueList(sizeMap[hcName], [hcSize])
-  })
-
-  fillerMetalName.value = [...fillerMetalNameSet]
-  fillerMetalSize.value = [...fillerMetalSizeSet]
-  fillerMetalSizeMap.value = sizeMap
-}
-const handleDiameterInput = (row, value) => {
-  row.fillerMaterials = value
-}
 const handleFillerMetalChange = (row, hcName) => {
   row.fillerMaterial = hcName || ""
 
-  const sizeOptions = getFillerMetalSizeOptions(hcName)
+  const sizeStore = useGasLocalStore("ped_table_filler_material_size_options")
+  const sizeOptions = sizeStore.getMixtureOptions(hcName)
   if (sizeOptions.length === 1) {
     row.fillerMaterials = sizeOptions[0]
     return
@@ -4531,24 +3617,10 @@ const deleteElectricalRow = index => {
 }
 const getWpsDropdownData = async () => {
   try {
-    let params = {
-      wpsType: selectedType.value,
+    const res = await WPS_G11_get({ wpsType: selectedType.value })
+    if (res?.code === 200) {
+      userList.value = res.data.userSignList
     }
-    const responses = await Promise.all([WPS_G11_get(params)])
-    responses.forEach(res => {
-      if (res?.code === 200) {
-        syncFillerMetalDropdownData(res.data.fillerMetalList)
-        userList.value = res.data.userSignList
-        let fillerMetalNameSet = []
-        res.data.weldingMethodList.forEach(item => {
-          const weldProc = String(item?.weldProc ?? "").trim()
-          if (!weldProc) return
-          fillerMetalNameSet.push(weldProc)
-        })
-        weldProcName.value = fillerMetalNameSet
-        console.log(weldProcName, ">>>>>>>>>>>>>>>>>>>>>>>")
-      }
-    })
   } catch (error) {
     console.error("获取WPS下拉数据失败", error)
   }
@@ -4606,9 +3678,88 @@ defineExpose({
     background-color: transparent;
   }
 
+  .ped-inline-field :deep(.el-input__wrapper) {
+    min-height: 18px !important;
+    height: 18px !important;
+    border-bottom: none !important;
+    padding: 0 !important;
+  }
+
   // 隐藏日期控件图标
   :deep(.el-date-editor .el-input__suffix) {
     display: none;
+  }
+
+  :deep(.el-form-item) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-form-item__content) {
+    line-height: normal;
+  }
+
+  :deep(.ped-autocomplete) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :deep(.ped-autocomplete .el-textarea),
+  :deep(.no-border-textarea.el-textarea) {
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  :deep(.ped-autocomplete .el-textarea__inner),
+  :deep(.no-border-textarea .el-textarea__inner) {
+    font-size: 10px !important;
+    outline: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    padding: 0 4px !important;
+    line-height: 18px !important;
+    min-height: 18px !important;
+    width: 100% !important;
+    resize: none !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  :deep(.ped-table-autocomplete .el-textarea__inner),
+  :deep(.ped-table-autocomplete .el-input__inner) {
+    border-bottom: none !important;
+    text-align: center !important;
+  }
+
+  :deep(.ped-table-input .el-input__inner) {
+    font-size: 10px !important;
+    text-align: center !important;
+  }
+
+  :deep(.ped-autocomplete .el-textarea__inner:focus),
+  :deep(.no-border-textarea .el-textarea__inner:focus) {
+    box-shadow: none !important;
+  }
+
+  :deep(.ped-autocomplete .el-input__wrapper),
+  :deep(.no-border-textarea.el-input .el-input__wrapper) {
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 4px !important;
+    min-height: 18px !important;
+  }
+
+  :deep(.ped-autocomplete .el-input__inner),
+  :deep(.no-border-textarea.el-input .el-input__inner) {
+    font-size: 10px !important;
+    height: 18px !important;
+    line-height: 18px !important;
   }
 }
 
@@ -4616,6 +3767,157 @@ defineExpose({
   border-collapse: collapse;
   width: 100%;
   border: 1px solid black;
+
+  // 英文后面跟横线；多行时每一行文字底下都有线，而不是整块掉到英文下面
+  .ped-inline-field {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start;
+    column-gap: 4px;
+    min-width: 0;
+  }
+
+  .ped-inline-field > strong {
+    flex: 0 0 auto;
+    white-space: nowrap !important;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    font-size: 10px;
+    line-height: 18px;
+    height: 18px;
+  }
+
+  .ped-inline-field > :deep(.el-form-item) {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 40px;
+    margin: 0 !important;
+    min-height: 18px;
+    border-bottom: 1px solid #000 !important;
+  }
+
+  .ped-inline-field :deep(.el-form-item__content) {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    line-height: 18px !important;
+    min-height: 18px !important;
+  }
+
+  .ped-inline-field :deep(.el-autocomplete),
+  .ped-inline-field :deep(.el-textarea),
+  .ped-inline-field :deep(.el-input) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ped-inline-field :deep(.el-textarea__inner) {
+    font-size: 10px !important;
+    line-height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 4px !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border: none !important;
+    field-sizing: content;
+    overflow: hidden !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .ped-inline-field :deep(.el-input__inner) {
+    font-size: 10px !important;
+    line-height: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 4px !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border: none !important;
+  }
+
+  .ped-inline-field :deep(.el-input__wrapper) {
+    box-shadow: none !important;
+    border: none !important;
+    border-bottom: none !important;
+    min-height: 18px !important;
+    height: 18px !important;
+    padding: 0 !important;
+  }
+
+  .ped-inline-field--single {
+    align-items: baseline;
+  }
+
+  .ped-inline-field--single > strong {
+    height: auto;
+    line-height: 16px;
+  }
+
+  .ped-inline-field--single > :deep(.el-form-item) {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #000 !important;
+    --el-input-height: 16px;
+    --el-input-inner-height: 16px;
+    --el-component-size: 16px;
+  }
+
+  .ped-inline-field--single :deep(.el-form-item__content),
+  .ped-inline-field--single :deep(.el-autocomplete),
+  .ped-inline-field--single :deep(.el-input),
+  .ped-inline-field--single :deep(.el-input__wrapper) {
+    height: auto !important;
+    min-height: 16px !important;
+    max-height: none !important;
+    line-height: 16px !important;
+    overflow: visible !important;
+  }
+
+  .ped-inline-field--single :deep(.el-input__wrapper) {
+    border-bottom: none !important;
+  }
+
+  .ped-inline-field--single :deep(.el-input__inner),
+  .ped-inline-field--single :deep(.el-textarea__inner) {
+    white-space: nowrap !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    field-sizing: fixed;
+    height: 16px !important;
+    min-height: 16px !important;
+    line-height: 16px !important;
+    background-image: none;
+  }
+
+  .ped-inline-field--single :deep(.el-input__suffix) {
+    display: none;
+  }
+
+  .ped-wpqr-input :deep(.el-input__inner) {
+    text-align: left !important;
+    overflow: visible !important;
+  }
+
+  .ped-wpqr-value {
+    color: #1b65f1 !important;
+    font-size: 10px;
+    line-height: 16px;
+    min-height: 16px;
+    width: 100%;
+    cursor: pointer;
+    word-break: break-all;
+    white-space: normal;
+  }
+
+  .ped-wpqr-item {
+    display: block;
+    line-height: 16px;
+    word-break: break-all;
+  }
   .tg-baqh {
     padding: 2px;
     :deep(.el-textarea) {
@@ -4755,6 +4057,71 @@ defineExpose({
 }
 .bzr:hover {
   opacity: 1;
+}
+.reviewer-sign {
+  position: relative;
+  width: 100%;
+  height: 36px;
+}
+.reviewer-sign.is-editable {
+  cursor: text;
+}
+.reviewer-sign__img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 110px;
+  height: 30px;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.reviewer-sign__editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.reviewer-sign__name {
+  display: block;
+  width: 100%;
+  line-height: 36px;
+  text-align: center;
+}
+.reviewer-sign__clear {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #909399;
+  color: #fff;
+  font-size: 14px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.reviewer-sign__clear:hover {
+  background: #f56c6c;
+}
+.reviewer-sign :deep(.el-autocomplete),
+.reviewer-sign :deep(.el-input) {
+  width: 100%;
+  height: 100%;
+}
+.reviewer-sign :deep(.el-input__wrapper) {
+  width: 100%;
+  height: 100%;
+  background-color: transparent;
+  box-shadow: none !important;
+}
+.reviewer-sign :deep(.el-input__inner) {
+  text-align: center;
 }
 :deep(.only-clear-select) {
   width: 36px;

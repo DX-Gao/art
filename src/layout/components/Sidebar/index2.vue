@@ -61,8 +61,21 @@
                 class="filter-tree"
                 highlight-current
               >
-                <template class="custom-tree-node" #default="{ node, data }">
-                  <span>{{ node?.label || "" }}</span>
+                <template #default="{ node }">
+                  <el-tooltip
+                    :content="node?.label || ''"
+                    placement="top"
+                    effect="dark"
+                    popper-class="sidebar-tree-tooltip"
+                    :visible="isTreeTipVisible(node)"
+                    :disabled="!isTreeTipOverflow(node)"
+                  >
+                    <span
+                      class="tree-node-label"
+                      @mouseenter="onTreeLabelEnter($event, node)"
+                      @mouseleave="onTreeLabelLeave(node)"
+                    >{{ node?.label || "" }}</span>
+                  </el-tooltip>
                 </template>
               </el-tree>
               <!-- 添加一个提示信息，当没有数据时显示 -->
@@ -112,8 +125,21 @@
                 class="filter-tree"
                 highlight-current
               >
-                <template class="custom-tree-node" #default="{ node, data }">
-                  <span>{{ node?.label || "" }}</span>
+                <template #default="{ node }">
+                  <el-tooltip
+                    :content="node?.label || ''"
+                    placement="top"
+                    effect="dark"
+                    popper-class="sidebar-tree-tooltip"
+                    :visible="isTreeTipVisible(node)"
+                    :disabled="!isTreeTipOverflow(node)"
+                  >
+                    <span
+                      class="tree-node-label"
+                      @mouseenter="onTreeLabelEnter($event, node)"
+                      @mouseleave="onTreeLabelLeave(node)"
+                    >{{ node?.label || "" }}</span>
+                  </el-tooltip>
                 </template>
               </el-tree>
             </div>
@@ -217,8 +243,21 @@
                 highlight-current
                 :current-node-key="activeResourceTreeNodeKey"
               >
-                <template class="custom-tree-node" #default="{ node, data }">
-                  <span>{{ data.label || node?.label || "" }}</span>
+                <template #default="{ node, data }">
+                  <el-tooltip
+                    :content="data.label || node?.label || ''"
+                    placement="top"
+                    effect="dark"
+                    popper-class="sidebar-tree-tooltip"
+                    :visible="isTreeTipVisible(node)"
+                    :disabled="!isTreeTipOverflow(node)"
+                  >
+                    <span
+                      class="tree-node-label"
+                      @mouseenter="onTreeLabelEnter($event, node)"
+                      @mouseleave="onTreeLabelLeave(node)"
+                    >{{ data.label || node?.label || "" }}</span>
+                  </el-tooltip>
                 </template>
               </el-tree>
             </div>
@@ -229,7 +268,7 @@
   </div>
 </template>
 <script setup name="sidebarIndex2">
-import { ref, computed, onMounted, watch, nextTick } from "vue"
+import { ref, reactive, computed, onMounted, watch, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { ElMessage, ElMessageBox } from "element-plus"
 import { getProjectListTree } from "@/api/project/index.js"
@@ -240,6 +279,9 @@ import {
   findProjectNodePathByRoute,
   getProjectOrderNumberFromNode,
   getRouteProjectIdentifier,
+  hasResolvedProjectIdentifier,
+  resolveProjectIdentifier,
+  saveProjectSelection,
 } from "./projectRouteSync.js"
 
 // 引用
@@ -250,6 +292,32 @@ const appStore = useAppStore()
 const permissionStore = usePermissionStore()
 const { t } = useI18n()
 const emit = defineEmits(["update-bottom-logo-hidden"])
+const treeTipOverflow = reactive({})
+const treeTipVisible = reactive({})
+
+function getTreeTipKey(node) {
+  return String(node?.key ?? node?.data?.id ?? node?.label ?? "")
+}
+
+function isTreeTipOverflow(node) {
+  return treeTipOverflow[getTreeTipKey(node)] === true
+}
+
+function isTreeTipVisible(node) {
+  return treeTipVisible[getTreeTipKey(node)] === true
+}
+
+function onTreeLabelEnter(event, node) {
+  const key = getTreeTipKey(node)
+  const el = event.currentTarget
+  const overflow = el.scrollWidth > el.clientWidth + 1
+  treeTipOverflow[key] = overflow
+  treeTipVisible[key] = overflow
+}
+
+function onTreeLabelLeave(node) {
+  treeTipVisible[getTreeTipKey(node)] = false
+}
 
 // refs
 const treeRef = ref(null)
@@ -688,18 +756,27 @@ const getDefaultProjectNodePath = treeRoot => {
   return treeRoot ? [treeRoot] : []
 }
 
-const collectExpandableNodeKeys = (nodes = []) => {
-  const keys = []
-  const walk = list => {
-    ;(list || []).forEach(node => {
-      if (Array.isArray(node.children) && node.children.length > 0) {
-        keys.push(node.id)
-        walk(node.children)
-      }
-    })
+const getRootOnlyExpandedKeys = treeRoot => {
+  if (!treeRoot) return []
+  const rootKey = treeRoot.id
+  return rootKey !== undefined && rootKey !== null ? [rootKey] : []
+}
+
+const getProjectExpandedKeysForNode = (nodeId, treeRoot) => {
+  if (!treeRoot) return []
+
+  if (!nodeId) {
+    return getRootOnlyExpandedKeys(treeRoot)
   }
-  walk(nodes)
-  return keys
+
+  const path = findProjectNodePath(nodeId)
+  const rootId = String(treeRoot.id)
+  if (!path.length || String(path[0]?.id) !== rootId) {
+    return getRootOnlyExpandedKeys(treeRoot)
+  }
+
+  const ancestorKeys = path.slice(0, -1).map(item => item.id)
+  return ancestorKeys.length ? ancestorKeys : getRootOnlyExpandedKeys(treeRoot)
 }
 
 const shouldExpandStartProjectFirstLevelOnly = () =>
@@ -710,10 +787,17 @@ const getStartProjectExpandedKeys = () => {
   if (!root) return []
 
   if (shouldExpandStartProjectFirstLevelOnly()) {
-    return root.id !== undefined && root.id !== null ? [root.id] : [-1]
+    return getRootOnlyExpandedKeys(root)
   }
 
-  return collectExpandableNodeKeys([root])
+  return getProjectExpandedKeysForNode(selectedTreeNodeId.value, root)
+}
+
+const getCompletedProjectExpandedKeys = () => {
+  const root = data.value[1]
+  if (!root) return []
+
+  return getProjectExpandedKeysForNode(selectedTreeNodeId.value, root)
 }
 
 const refreshStartProjectExpandedKeys = () => {
@@ -725,6 +809,36 @@ const refreshStartProjectExpandedKeys = () => {
   } else {
     isStartCollapsed.value = false
   }
+}
+
+const refreshCompletedProjectExpandedKeys = () => {
+  completedDefaultExpandedKeys.value = getCompletedProjectExpandedKeys()
+}
+
+const appendExpandedTreeKey = (expandedKeysRef, key) => {
+  if (key === undefined || key === null) return
+  if (!expandedKeysRef.value.includes(key)) {
+    expandedKeysRef.value = [...expandedKeysRef.value, key]
+  }
+}
+
+const removeExpandedTreeKey = (expandedKeysRef, key) => {
+  if (key === undefined || key === null) return
+  expandedKeysRef.value = expandedKeysRef.value.filter(id => id !== key)
+}
+
+const expandProjectTreeToNode = (treeRef, nodeId, expandedKeysRef) => {
+  const tree = treeRef.value
+  if (!tree || !nodeId) return
+
+  const path = findProjectNodePath(nodeId)
+  path.slice(0, -1).forEach(node => {
+    appendExpandedTreeKey(expandedKeysRef, node.id)
+    const treeNode = tree.getNode?.(node.id)
+    if (treeNode && !treeNode.expanded) {
+      treeNode.expand?.()
+    }
+  })
 }
 
 const findNodePathById = (node, targetId, currentPath = []) => {
@@ -760,40 +874,64 @@ const getProjectOrderNumber = data => {
   return getProjectOrderNumberFromNode(data)
 }
 
-const hasRouteProjectIdentifier = () => {
+const getResolvedProjectIdentifier = () => resolveProjectIdentifier(route)
+
+const hasRouteProjectIdentifier = () =>
+  hasResolvedProjectIdentifier(getResolvedProjectIdentifier())
+
+const persistProjectSelection = () => {
+  saveProjectSelection({
+    projectNodeId: selectedTreeNodeId.value,
+    orderNumber: orderNumber.value,
+    projectId: projectId.value,
+  })
+}
+
+const syncProjectSelectionToRouteQuery = () => {
+  if (route.path === "/index") return
+
   const routeIdentifier = getRouteProjectIdentifier(route)
-  return Boolean(routeIdentifier.projectNodeId || routeIdentifier.orderNumber)
+  if (hasResolvedProjectIdentifier(routeIdentifier)) return
+
+  const resolvedIdentifier = getResolvedProjectIdentifier()
+  if (!hasResolvedProjectIdentifier(resolvedIdentifier)) return
+
+  router.replace({
+    path: route.path,
+    query: {
+      ...route.query,
+      projectId: resolvedIdentifier.projectId || projectId.value,
+      orderNumber: resolvedIdentifier.orderNumber || orderNumber.value,
+      projectNodeId: resolvedIdentifier.projectNodeId || selectedTreeNodeId.value,
+    },
+  })
 }
 
 const hydrateProjectSelectionFromRoute = () => {
-  if (route.path === "/index" && !hasRouteProjectIdentifier()) {
+  const resolvedIdentifier = getResolvedProjectIdentifier()
+  if (route.path === "/index" && !hasResolvedProjectIdentifier(resolvedIdentifier)) {
     return
   }
 
-  const routeProjectId = String(route.query?.projectId ?? "").trim()
-  const routeIdentifier = getRouteProjectIdentifier(route)
-
-  if (routeProjectId) {
-    projectId.value = routeProjectId
+  if (resolvedIdentifier.projectId) {
+    projectId.value = resolvedIdentifier.projectId
   }
-  if (routeIdentifier.projectNodeId) {
-    selectedTreeNodeId.value = routeIdentifier.projectNodeId
+  if (resolvedIdentifier.projectNodeId) {
+    selectedTreeNodeId.value = resolvedIdentifier.projectNodeId
   }
-  if (routeIdentifier.orderNumber) {
-    orderNumber.value = routeIdentifier.orderNumber
+  if (resolvedIdentifier.orderNumber) {
+    orderNumber.value = resolvedIdentifier.orderNumber
   }
 }
 
 const syncActiveProjectNodeByRoute = () => {
-  if (route.path === "/index" && !hasRouteProjectIdentifier()) {
+  const resolvedIdentifier = getResolvedProjectIdentifier()
+  if (route.path === "/index" && !hasResolvedProjectIdentifier(resolvedIdentifier)) {
     resetProjectSelectionForIndex()
     return false
   }
 
-  const matchedPath = findProjectNodePathByRoute(
-    data.value,
-    getRouteProjectIdentifier(route),
-  )
+  const matchedPath = findProjectNodePathByRoute(data.value, resolvedIdentifier)
   if (!matchedPath || matchedPath.length === 0) return false
 
   const matchedNode = matchedPath[matchedPath.length - 1]
@@ -812,6 +950,7 @@ const syncActiveProjectNodeByRoute = () => {
   deptId.value = matchedNode.deptId
   orderNumber.value = getProjectOrderNumber(matchedNode)
   systemType.value = getSecondLevelSystemType(matchedPath)
+  persistProjectSelection()
 
   if (isCurrentSelectedNode) {
     nextTick(() => {
@@ -827,7 +966,9 @@ const syncActiveProjectNodeByRoute = () => {
     isStartCollapsed.value = true
     isCompletedExpanded.value = true
   } else {
-    refreshStartProjectExpandedKeys()
+    startDefaultExpandedKeys.value = expandedKeys.length
+      ? expandedKeys
+      : getRootOnlyExpandedKeys(data.value[0])
     startTreeKey.value += 1
     isCompletedExpanded.value = false
   }
@@ -878,12 +1019,17 @@ const applyDefaultProjectSelection = (treeRoot, treeRef, expandedKeysRef, treeKe
   const defaultPath = getDefaultProjectNodePath(treeRoot)
   const defaultNode = defaultPath[defaultPath.length - 1]
 
-  refreshStartProjectExpandedKeys()
-  treeKeyRef.value += 1
-
   if (!defaultNode || defaultNode.id === treeRoot?.id) {
+    expandedKeysRef.value = getRootOnlyExpandedKeys(treeRoot)
+    treeKeyRef.value += 1
     return
   }
+
+  expandedKeysRef.value = defaultPath.slice(0, -1).map(item => item.id)
+  if (!expandedKeysRef.value.length) {
+    expandedKeysRef.value = getRootOnlyExpandedKeys(treeRoot)
+  }
+  treeKeyRef.value += 1
 
   projectLabel.value = defaultNode.label || defaultNode.name || ""
   projectId.value = getRootProjectId(defaultNode)
@@ -892,6 +1038,7 @@ const applyDefaultProjectSelection = (treeRoot, treeRef, expandedKeysRef, treeKe
   deptId.value = defaultNode.deptId
   orderNumber.value = getProjectOrderNumber(defaultNode)
   systemType.value = getSecondLevelSystemType(defaultPath)
+  persistProjectSelection()
   goDefaultProjectRoute()
 
   nextTick(() => {
@@ -913,6 +1060,9 @@ const getProjectListTrees = () => {
       refreshStartProjectExpandedKeys()
       startTreeKey.value += 1
       const syncedRouteProject = syncActiveProjectNodeByRoute()
+      if (syncedRouteProject) {
+        syncProjectSelectionToRouteQuery()
+      }
       if (
         projectTree.length > 0 &&
         route.path !== "/index" &&
@@ -936,9 +1086,7 @@ const getProjectListTrees = () => {
     if (res.code === 200) {
       const projectTree = normalizeProjectTreeIds(res.data)
       data.value[1].children = projectTree
-      completedDefaultExpandedKeys.value = getDefaultProjectNodePath(data.value[1])
-        .slice(0, -1)
-        .map(item => item.id)
+      refreshCompletedProjectExpandedKeys()
       completedTreeKey.value += 1
       syncActiveProjectNodeByRoute()
       // treeData2.value = res.data
@@ -1042,10 +1190,30 @@ const getMenuTargetPaths = (menuItem, pathSegments = []) => {
   return [...new Set(paths.filter(path => path && path !== "/"))]
 }
 
+const getProjectMenuQuery = () => {
+  const lh = getProjectOrderNumberFromNode({
+    orderNumber: orderNumber.value || projectLabel.value,
+  })
+  if (!projectId.value || !lh) return null
+  return {
+    projectId: projectId.value,
+    orderNumber: lh,
+    projectNodeId: selectedTreeNodeId.value,
+  }
+}
+
+const shouldPreserveProjectQuery = path =>
+  Boolean(projectId.value) && String(path || "").includes("/soldering/")
+
 const navigateMenuItem = (menuItem, pathSegments = []) => {
   const paths = getMenuTargetPaths(menuItem, pathSegments)
+  const projectQuery = getProjectMenuQuery()
   if (paths.length > 0) {
-    router.push({ path: paths[0] })
+    const path = paths[0]
+    router.push({
+      path,
+      query: shouldPreserveProjectQuery(path) && projectQuery ? projectQuery : {},
+    })
     return
   }
 
@@ -1366,13 +1534,21 @@ const slidingUp = ref(false)
 //   });
 
 // 展开/收起仅控制树形展示，不触发项目跳转（避免重复路由与封面接口重复请求）
-const handleNodeExpand = () => {}
+const handleNodeExpand = data => {
+  appendExpandedTreeKey(startDefaultExpandedKeys, data?.id)
+}
 
-const handleNodeCollapse = () => {}
+const handleNodeCollapse = data => {
+  removeExpandedTreeKey(startDefaultExpandedKeys, data?.id)
+}
 
-const handleNodeExpand1 = () => {}
+const handleNodeExpand1 = data => {
+  appendExpandedTreeKey(completedDefaultExpandedKeys, data?.id)
+}
 
-const handleNodeCollapse1 = () => {}
+const handleNodeCollapse1 = data => {
+  removeExpandedTreeKey(completedDefaultExpandedKeys, data?.id)
+}
 
 const isSelectableProjectNode = (data, node) => {
   const children = Array.isArray(data?.children) ? data.children : []
@@ -1414,6 +1590,7 @@ const selectProjectNode = (data, treeRef, delay = 100, targetPath) => {
   deptId.value = data.deptId
   orderNumber.value = getProjectOrderNumber(data)
   systemType.value = getSecondLevelSystemType(nodePath)
+  persistProjectSelection()
 
   const resolvedPath = targetPath || getActiveProjectMenuPath() || START_PROJECT_DEFAULT_PATH
   const matchedMenu =
@@ -1437,6 +1614,12 @@ const selectProjectNode = (data, treeRef, delay = 100, targetPath) => {
       menuKey.value = Math.random()
       nextTick(() => {
         setTimeout(() => {
+          const nodePath = findProjectNodePath(data.id)
+          const isCompletedProject = String(nodePath[0]?.id) === "-2"
+          const expandedKeysRef = isCompletedProject
+            ? completedDefaultExpandedKeys
+            : startDefaultExpandedKeys
+          expandProjectTreeToNode(treeRef, data.id, expandedKeysRef)
           treeRef.value?.setCurrentKey(selectedTreeNodeId.value, false)
         }, delay)
       })
@@ -1584,21 +1767,19 @@ const handleChangeMenu = item => {
   console.log("切换菜单*************", item)
   activeMenuItem.value = item.menuId
   defaultRouterPath.value = item.path
-  if (projectId.value) {
-    router.push({
-      path: item.path,
-      query: {
-        projectId: projectId.value,
-        orderNumber: orderNumber.value || projectLabel.value,
-        projectNodeId: selectedTreeNodeId.value,
-      },
-    })
-  } else {
+  const query = getProjectMenuQuery()
+  if (!query) {
     ElMessage({
       type: "warning",
       message: "请选择项目!",
     })
+    return
   }
+
+  router.push({
+    path: item.path,
+    query,
+  })
 }
 
 // watch
@@ -1930,6 +2111,7 @@ onMounted(() => {
 
         :deep(.el-tree-node__content) {
           height: 36px;
+          overflow: hidden;
           margin-bottom: 2px;
           // padding-left: 10px !important;
           border-radius: 6px;
@@ -2194,20 +2376,17 @@ onMounted(() => {
     transform: rotate(-180deg);
   }
 
-  .custom-tree-node {
+  :deep(.el-tree-node__content > .el-tooltip__trigger),
+  .tree-node-label {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 14px;
-    padding-right: 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
 
-    span {
-      overflow: hidden;
-      max-width: 120px;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
+  .tree-node-label {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 
@@ -2430,6 +2609,21 @@ onMounted(() => {
   to {
     position: relative;
     transform: translateY(0);
+  }
+}
+</style>
+
+<style lang="scss">
+.sidebar-tree-tooltip.el-popper {
+  background: #3f444d !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  box-shadow: -4px 6px 4px 0px rgba(255, 255, 255, 0.25) inset,
+    4px -4px 4px 0px rgba(0, 0, 0, 0.25) inset, 6px 6px 10px 0px rgba(0, 0, 0, 0.5) !important;
+
+  .el-popper__arrow::before {
+    background: #3f444d !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
   }
 }
 </style>

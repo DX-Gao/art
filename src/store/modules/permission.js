@@ -284,7 +284,12 @@ const usePermissionStore = defineStore(
         return [];
       },
       generateRoutes(roleId) {
-        return new Promise(resolve => {
+        /** 同一角色并发/重复进入时复用同一次 /getRouters，避免进入焊接生产打两次 */
+        if (this._generateRoutesPromise && this._generateRoutesRoleId === roleId) {
+          return this._generateRoutesPromise
+        }
+        this._generateRoutesRoleId = roleId
+        this._generateRoutesPromise = new Promise(resolve => {
           getRouters(roleId).then(res => {
             console.log('Backend router data received:', res.data);
             const sdata = JSON.parse(JSON.stringify(res.data))
@@ -456,9 +461,12 @@ const usePermissionStore = defineStore(
             resolve(rewriteRoutes)
           }).catch(error => {
             console.error('Error fetching routes:', error);
+             this._generateRoutesPromise = null
+            this._generateRoutesRoleId = null
             resolve([]);
           })
         })
+        return this._generateRoutesPromise
       }
     }
   })

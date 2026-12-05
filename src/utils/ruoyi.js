@@ -185,6 +185,60 @@ export function handleTree(data, id, parentId, children) {
 }
 
 /**
+* 请求参数中的 null/undefined 转为 ''，避免 JSON/Query 中字段被省略
+* @param {*} value
+*/
+export function sanitizeRequestPayload(value) {
+  if (value === null || value === undefined) {
+    return ''
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => sanitizeRequestPayload(item))
+  }
+  if (typeof value === 'object') {
+    if (value instanceof FormData || value instanceof Blob || value instanceof ArrayBuffer) {
+      return value
+    }
+    return Object.keys(value).reduce((acc, key) => {
+      acc[key] = sanitizeRequestPayload(value[key])
+      return acc
+    }, {})
+  }
+  return value
+}
+
+/**
+* GET 参数序列化（保留 null/undefined/空字符串为 key=）
+* @param {*} params  参数
+*/
+export function tansParamsIncludeEmpty(params) {
+  let result = ''
+  for (const propName of Object.keys(params)) {
+    const value = params[propName];
+    var part = encodeURIComponent(propName) + "=";
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      for (const key of Object.keys(value)) {
+        const nested = value[key]
+        let params = propName + '[' + key + ']';
+        var subPart = encodeURIComponent(params) + "=";
+        const encoded =
+          nested === null || nested === undefined
+            ? ''
+            : encodeURIComponent(nested)
+        result += subPart + encoded + "&";
+      }
+    } else {
+      const encoded =
+        value === null || value === undefined
+          ? ''
+          : encodeURIComponent(value)
+      result += part + encoded + "&";
+    }
+  }
+  return result
+}
+
+/**
 * 参数处理
 * @param {*} params  参数
 */

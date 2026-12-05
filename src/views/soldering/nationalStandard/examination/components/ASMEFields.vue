@@ -861,9 +861,9 @@ function buildExaminationItem(payload) {
       method.fillerMetalCategory || "",
 
 
-      Array.isArray(method.fillerMetalCategoryCode)
-        ? method.fillerMetalCategoryCode.join(",")
-        : method.fillerMetalCategoryCode || "",
+      // Array.isArray(method.fillerMetalCategoryCode)
+      //   ? method.fillerMetalCategoryCode.join(",")
+      //   : method.fillerMetalCategoryCode || "",
       method.testPosition || "",
       encodePad(method.backing),
       encodeGas(method.shieldingGas),
@@ -875,9 +875,33 @@ function buildExaminationItem(payload) {
     return parts.join("-")
   })
 
+  let fullName = items.filter(Boolean).join(" | ")
+  const overlayType = String(payload.overlayType ?? "").trim()
+  if (payload.applicationScope === "堆焊" && overlayType && fullName) {
+    fullName = `${fullName}-${overlayType}`
+  }
+  if (payload.applicationScope === "管子与管板" && fullName) {
+    const tubeSheetText = [
+      payload.holeBridgeSize,
+      payload.grooveDepth,
+      payload.grooveAngle,
+      payload.jointStructure,
+      payload.pipeDiameter,
+      payload.pipeThickness,
+      payload.preformedMetal,
+      payload.currentValue,
+    ]
+      .map(item => (item === null || item === undefined ? "" : String(item).trim()))
+      .filter(Boolean)
+      .join("-")
+    if (tubeSheetText) {
+      fullName = `${fullName}(${tubeSheetText})`
+    }
+  }
+
   // 更新表单中的考试项名称
-  form.value.hjzzName = items.filter(Boolean).join(" | ")
-  return items.filter(Boolean).join(" | ")
+  form.value.hjzzName = fullName
+  return fullName
 }
 
 // 计算属性：资质拼接全称
@@ -1009,7 +1033,7 @@ async function loadASMEClassification() {
   testPositionList.value = res.data.fieldData?.["试件位置"] ?? []
   fillerMetalCategoryList.value = res.data.fieldData?.["填充金属类别"] ?? []
   fillerMetalCategoryCodeList.value = res.data.fieldData?.["填充金属类别代号"] ?? []
-  singleMultiList.value = res.data.fieldData?.["单道多"] ?? ["单道", "多道"]
+  singleMultiList.value = res.data.fieldData?.["单道多"] ?? ["SP", "MP"]
   overlayTypeList.value = res.data.fieldData?.["堆焊类型"] ?? []
   presetMetalList.value = res.data.fieldData?.["预置金属"] ?? []
 }

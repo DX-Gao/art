@@ -6,13 +6,20 @@
           <div class="icon-item" :disabled="true" @click="handleIconClick('file')">
             <img src="@/assets/left_icons/file.svg" title="保存" alt="Add" />
           </div>
+          <div class="icon-item" @click="handleIconClick('submit')">
+            <img src="@/assets/left_icons/approval.svg" alt="Add" title="提交" />
+          </div>
 
-          <div
-            class="icon-item"
-            :class="{ disabled: isAddMode }"
-            @click="handleIconClick('export')"
-          >
+          <div class="icon-item" @click="handleIconClick('approval')">
+            <img src="@/assets/header_icons/approval.svg" alt="Add" title="审核" />
+          </div>
+
+
+          <div class="icon-item" :class="{ disabled: isAddMode }" @click="handleIconClick('export')">
             <img src="@/assets/header_icons/export.svg" title="导出" alt="Add" />
+          </div>
+          <div class="icon-item" @click="handleIconClick('upgrade')">
+            <img src="@/assets/left_icons/upgrade.svg" alt="Add" title="升级" />
           </div>
           <div class="icon-item" v-print="printObj">
             <img src="@/assets/header_icons/print.svg" title="打印" alt="Add" />
@@ -20,61 +27,45 @@
           <div class="icon-item" @click="handleIconClick('refresh')">
             <img src="@/assets/header_icons/refresh.svg" title="刷新" alt="Add" />
           </div>
+
+
+
         </div>
       </div>
       <div class="search">
-        <el-input
-          v-model="currentSearchText"
-          maxlength="200"
-          class="search-input"
-          clearable
-        >
+        <el-input v-model="currentSearchText" maxlength="200" class="search-input" clearable>
           <template #prefix>
-            <el-icon class="search-icon"><search /></el-icon>
+            <el-icon class="search-icon">
+              <search />
+            </el-icon>
           </template>
         </el-input>
-        <div
-          class="btn-style"
-          style="width: 95px; margin-left: 10px"
-          @click="handleQuery"
-        >
+        <div class="btn-style" style="width: 95px; margin-left: 10px" @click="handleQuery">
           搜索
         </div>
       </div>
     </div>
     <!-- 使用栅栏布局组件 -->
-    <GridLayout
-      ref="gridLayoutRef"
-      :showGridIcon="false"
-      storageKey="summaryRightPanelWidth"
-    >
+    <GridLayout ref="gridLayoutRef" :showGridIcon="false" storageKey="summaryRightPanelWidth">
       <!-- 左侧面板内容 -->
       <template #left-panel>
         <div id="hcInfoCard" class="table-container">
-          <CustomTable
-            ref="dataListRef"
-            :table-key="tableKey"
-            :data="tableData"
-            :columns="columns"
-            :loading="loading"
-            :loadMoreData="true"
-            :show-search-icons="showSearchIcons"
-            :showSelectionColumn="false"
-            :showSearchIcons="true"
-            :saveType="true"
-            @row-click="handleRowClick"
-            @load-more="handleLoadMore"
-            @column-order-change="columnsChange"
-            @row-contextmenu="handleRowContextMenu"
-          >
+          <CustomTable ref="dataListRef" :table-key="tableKey" :data="tableData" :columns="columns" :loading="loading"
+            :loadMoreData="true" :show-search-icons="false" :showSelectionColumn="true" :showSearchIcons="false"
+            :saveType="true" @row-click="handleRowClick" @load-more="handleLoadMore"
+            @column-order-change="columnsChange" @row-contextmenu="handleRowContextMenu"
+            @selection-change="handleSelectionChangeAll">
             <template #HC_TSSX="{ row, $index }">
               <div v-if="row.editField == 'HC_TSSX'" style="width: 100% !important;">
-                <el-select v-model="row['HC_TSSX']" placeholder="请选择" filterable allow-create clearable style="width: 100% !important;"
-                 @click.stop
-                 @visible-change="visible => getSpecialAttributes()"
+
+                 <el-input v-model="row['HC_TSSX']" class="no-border-input" @click.stop
+                  @blur="inputBlur(row['HC_TSSX'])"></el-input>
+
+                <!-- <el-select v-model="row['HC_TSSX']" placeholder="请选择" filterable allow-create clearable
+                  style="width: 100% !important;" @click.stop @visible-change="visible => getSpecialAttributes()"
                   @change="setMapStoreSuffix($index, row)">
                   <el-option v-for="item in specialAttributesList" :key="item" :label="item" :value="item" />
-                </el-select>
+                </el-select> -->
 
                 <!-- <el-input
                   type="text"
@@ -86,30 +77,33 @@
                 ></el-input> -->
               </div>
 
-              <div
-                class="table-cell-content empty"
-                v-else
-                @click.stop="tableEdit('HC_TSSX', row, $index)"
-              >
+              <div class="table-cell-content empty" v-else @click.stop="tableEdit('HC_TSSX', row, $index)">
                 {{ row["HC_TSSX"] }}
               </div>
             </template>
+
+
+
+            <template #status="{ row }">
+              <div>
+                <span v-if="row.status == 0" class="exception common-blue-tag">未审批</span>
+                <span v-if="row.status == 1" class="exception common-orange-tag">待审批</span>
+                <span v-if="row.status == 2" class="exception common-green-tag">已审批</span>
+                <span v-if="row.status == 3" class="exception common-red-tag">NCR</span>
+              </div>
+              <!-- <div>{{ row.status }}</div> -->
+            </template>
+
             <!-- 烘干温度 -->
             <template #BAKE_TEMP="{ row, $index }">
               <div v-if="row.editField == 'BAKE_TEMP'" style="width: 100% !important;">
-                <el-select v-model="row['BAKE_TEMP']" placeholder="请选择" filterable allow-create clearable style="width: 100% !important;"
-                 @click.stop
-                 @visible-change="visible => getTemperature()"
-                 >
+                <el-select v-model="row['BAKE_TEMP']" placeholder="请选择" filterable allow-create clearable
+                  style="width: 100% !important;" @click.stop @visible-change="visible => getTemperature()">
                   <el-option v-for="item in temperatureList" :key="item" :label="item" :value="item" />
                 </el-select>
               </div>
 
-              <div
-                class="table-cell-content empty"
-                v-else
-                @click.stop="tableEdit('BAKE_TEMP', row, $index)"
-              >
+              <div class="table-cell-content empty" v-else @click.stop="tableEdit('BAKE_TEMP', row, $index)">
                 {{ row["BAKE_TEMP"] }}
               </div>
             </template>
@@ -123,50 +117,44 @@
               <!-- <div v-if="row.editField == 'HC_SUP_BATCH'" class="cascaderClass">
             <el-cascader placeholder="请选择"  :expand-visible="true" v-model="row['HC_SUP_BATCH']" class="no-border-input" :options="options" collapse-tags :props="{ multiple: true }" filterable> </el-cascader>
           </div> -->
-              <div
-                class="table-cell-content empty"
-                @click.stop="tableEdit('HC_SUP_BATCH_STR', row, $index)"
-              >
+              <!-- <div class="table-cell-content empty" @click.stop="tableEdit('HC_SUP_BATCH_STR', row, $index)">
                 <div>
                   {{ setSupplier(row.HC_SUP_BATCH_STR) }}
                 </div>
+              </div> -->
+
+
+              <div v-if="row.editField == 'HC_SUP_BATCH_STR'" style="width: 100% !important;">
+                <el-select v-model="row['HC_SUP_BATCH_STR']" placeholder="请选择" filterable allow-create clearable multiple
+                  style="width: 100% !important;" @click.stop @visible-change="visible => getBatchList(row)">
+                  <el-option v-for="item in batchList" :key="item" :label="item" :value="item" />
+                </el-select>
               </div>
+
+              <div class="table-cell-content empty" v-else @click.stop="tableEdit('HC_SUP_BATCH_STR', row, $index)">
+                {{ characterConversion(row["HC_SUP_BATCH_STR"]) }}
+              </div>
+
+
             </template>
 
             <template #HF_NO="{ row, $index }">
               <div v-if="row.editField == 'HF_NO'">
-                <el-input
-                  v-model="row['HF_NO']"
-                  class="no-border-input"
-                  @click.stop
-                  @blur="inputBlur(row['HF_NO'])"
-                ></el-input>
+                <el-input v-model="row['HF_NO']" class="no-border-input" @click.stop
+                  @blur="inputBlur(row['HF_NO'])"></el-input>
               </div>
-              <div
-                class="table-cell-content empty"
-                v-else
-                @click.stop="tableEdit('HF_NO', row, $index)"
-              >
+              <div class="table-cell-content empty" v-else @click.stop="tableEdit('HF_NO', row, $index)">
                 {{ row["HF_NO"] }}
               </div>
             </template>
 
             <template #HC_SUM_BK="{ row, $index }">
               <div v-if="row.editField == 'HC_SUM_BK'">
-                <el-input
-                  type="text"
-                  maxlength="200"
-                  v-model="row['HC_SUM_BK']"
-                  class="no-border-input"
-                  @click.stop
-                ></el-input>
+                <el-input type="text" maxlength="200" v-model="row['HC_SUM_BK']" class="no-border-input"
+                  @click.stop></el-input>
               </div>
 
-              <div
-                class="table-cell-content empty"
-                v-else
-                @click.stop="tableEdit('HC_SUM_BK', row, $index)"
-              >
+              <div class="table-cell-content empty" v-else @click.stop="tableEdit('HC_SUM_BK', row, $index)">
                 {{ row["HC_SUM_BK"] }}
               </div>
             </template>
@@ -177,32 +165,16 @@
 
     <!-- 添加进度条组件 -->
     <progress-bar ref="progressBarRef" @complete="onProgressComplete" />
-    <el-dialog
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-      v-model="dialogVisible"
-      title="供应商选择"
-      width="30%"
-      @close="handleCloseDialog"
-      style="background-color: #1d1e1f"
-    >
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="dialogVisible" title="供应商选择"
+      width="30%" @close="handleCloseDialog" style="background-color: #1d1e1f">
       <div style="display: flex; justify-content: end; margin-bottom: 10px">
-        <el-input
-          v-model="searchName"
-          clearable
-          placeholder="输入条件名称"
-          style="width: 200px !important; margin-right: 10px; height: 32px !important"
-        ></el-input>
+        <el-input v-model="searchName" clearable placeholder="输入条件名称"
+          style="width: 200px !important; margin-right: 10px; height: 32px !important"></el-input>
         <!-- <el-button type="primary" @click="save"></el-button> -->
         <div class="btn-style" @click="searchSupplier">搜索</div>
       </div>
-      <CustomTable
-        :showSelectionColumn="true"
-        :data="dialogData"
-        :columns="dialogColumns"
-        height="auto"
-        @selection-change="handleSelectionChange"
-      >
+      <CustomTable :showSelectionColumn="true" :data="dialogData" :columns="dialogColumns" height="auto"
+        @selection-change="handleSelectionChange">
       </CustomTable>
       <div class="dialogOperation">
         <div class="btn-style" @click="suppileSave">保存</div>
@@ -210,11 +182,7 @@
     </el-dialog>
     <!-- 右键功能 -->
     <div v-show="contextMenuVisible" class="context-menu" :style="contextMenuStyle">
-      <div
-        class="context-menu-item"
-        v-if="selectTableData.DEPART_MAK != 2"
-        @click="tableSplit"
-      >
+      <div class="context-menu-item" v-if="selectTableData.DEPART_MAK != 2" @click="tableSplit">
         拆分
       </div>
 
@@ -227,7 +195,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from "vue"
+import { ref, reactive, onMounted, nextTick, watch } from "vue"
 import { ElMessage, ElMessageBox } from "element-plus"
 
 import GridLayout from "@/components/GridLayout/index.vue"
@@ -243,6 +211,10 @@ import {
   GYHJXM004_G04,
   GYHJXM004_G05,
   GYHJXM004_G06,
+  GYHJXM004_G07_post,
+  GYHJXM004_G08_post,
+  GYHJXM004_G09_post,
+  GYHJXM004_G10
 } from "@/api/GYHJXM004/index.js"
 
 import { tableColumnsList } from "./index.js"
@@ -253,6 +225,7 @@ import ProgressBar from "@/components/ProgressBar/index.vue"
 import { useI18n } from "vue-i18n"
 import printHtml from "@/utils/print.js"
 import { useRoute } from "vue-router"
+import { getProjectLH } from "@/layout/components/Sidebar/projectRouteSync.js"
 const route = useRoute()
 
 // vuex
@@ -287,11 +260,15 @@ const contextMenuStyle = ref({
 })
 
 const total = ref(0)
+const selectListAll = ref([])
 
 // 进度条完成回调
 const onProgressComplete = () => {
   console.log("进度条加载完成")
 }
+
+
+const batchList = ref([])
 
 // 加载状态
 const loading = ref(false)
@@ -387,14 +364,39 @@ const tableVal = ref(null)
 
 const selectList = ref([])
 
+const STATUS_LABELS = {
+  0: "未审批",
+  1: "待审批",
+  2: "已审批",
+  3: "NCR",
+}
+
+const validateSelectionStatus = (list, allowedStatus, actionName) => {
+  if (!list?.length) {
+    ElMessage.info(`请选择要${actionName}的数据`)
+    return false
+  }
+
+  const invalidRows = list.filter(row => Number(row.status) !== allowedStatus)
+  if (invalidRows.length) {
+    ElMessage.warning(
+      `只有状态为「${STATUS_LABELS[allowedStatus]}」的数据可以${actionName}`,
+    )
+    return false
+  }
+
+  return true
+}
+
 const searchName = ref("")
 // 页面初始化获取系统信息
 onMounted(() => {
-  console.log("初始化问题@@@@")
   getColumns()
-  getPermission()
-  getList()
 
+  getPermission()
+  if (getProjectLH(route)) {
+    getList()
+  }
 
   document.addEventListener("click", handleGlobalClick)
   window.addEventListener("click", () => {
@@ -402,20 +404,54 @@ onMounted(() => {
   })
 })
 
+watch(
+  () => getProjectLH(route),
+  (lh, prevLh) => {
+    if (!lh) {
+      tableData.value = []
+      total.value = 0
+      loading.value = false
+      return
+    }
+    if (prevLh != null && String(lh) === String(prevLh)) return
+    getList()
+  },
+)
+
 // 特殊属性
-const getSpecialAttributes = async()=>{
+const getSpecialAttributes = async () => {
   let res = await GYHJXM004_G05()
-  if(res.code==200){
+  if (res.code == 200) {
     specialAttributesList.value = res.data
   }
 
 }
 
 
+const getBatchList = async (row) => {
+  console.log(row,'row')
+  let params = {
+    hcName:row.HC_NAME,
+    hcSize:row.HC_SIZE
+  }
+  let res = await GYHJXM004_G10(params)
+  if (res.code == 200) {
+    batchList.value = res.data.batchList
+  }
+
+}
+
+
+const characterConversion = (str) => {
+  let newStr = str.join(",")
+  return newStr
+}
+
+
 // 特殊属性
-const getTemperature = async()=>{
+const getTemperature = async () => {
   let res = await GYHJXM004_G06()
-  if(res.code==200){
+  if (res.code == 200) {
     temperatureList.value = res.data
   }
 
@@ -431,34 +467,45 @@ const getColumns = async () => {
 }
 /** 查询列表 */
 async function getList() {
+  const LH = getProjectLH(route)
+  if (!LH) {
+    tableData.value = []
+    total.value = 0
+    loading.value = false
+    return
+  }
+
   loading.value = true
   let params = {
-    searchValue:currentSearchText.value,
+    searchValue: currentSearchText.value,
     userId: userStore.id, //操作人ID：userid
-    LH: route.query.orderNumber, //项目令号
+    LH, //项目令号
     deptId: userStore.deptId,
     companyId: userStore.companyId,
   }
-  const res = await GYHJXM004_G01(params)
-  if (res.code == 200) {
-    tableData.value = res.data
-    // tableRole.value = res.data.type
-    if (tableData.value.length > 0) {
-      // 在下一个 tick 确保 DOM 更新完成后再设置当前行
-      nextTick(() => {
-        if (dataListRef.value && dataListRef.value.getTableRef) {
-          // 使用表格的 setCurrentRow 方法设置第一行为当前行
-          const tableInstance = dataListRef.value.getTableRef()
-          console.log(tableInstance, "tableInstance,tableInstance")
-          if (tableInstance) {
-            tableInstance.setCurrentRow(tableData.value[0])
-            // form.value = selectedRows.value;
+  try {
+    const res = await GYHJXM004_G01(params)
+    if (res.code == 200) {
+      tableData.value = res.data
+      // tableRole.value = res.data.type
+      if (tableData.value.length > 0) {
+        // 在下一个 tick 确保 DOM 更新完成后再设置当前行
+        nextTick(() => {
+          if (dataListRef.value && dataListRef.value.getTableRef) {
+            // 使用表格的 setCurrentRow 方法设置第一行为当前行
+            const tableInstance = dataListRef.value.getTableRef()
+            // console.log(tableInstance, "tableInstance,tableInstance")
+            if (tableInstance) {
+              tableInstance.setCurrentRow(tableData.value[0])
+              // form.value = selectedRows.value;
+            }
           }
-        }
-      })
-    }
+        })
+      }
 
-    total.value = res.total
+      total.value = res.total
+    }
+  } finally {
     loading.value = false
   }
 }
@@ -590,12 +637,12 @@ function fuzzySearch(dataList, keyword) {
 
 /*table修改 */
 const tableEdit = async (val, row, index) => {
-  if (val == "HC_SUP_BATCH_STR") {
-    if (!row.HC_NAME || !row.HC_SIZE || !row.HC_TSSX) {
-      ElMessage.warning("请先填写焊材牌号、焊材型号规格、焊材特殊属性")
-      return false
-    }
-  }
+  // if (val == "HC_SUP_BATCH_STR") {
+  //   if (!row.HC_NAME || !row.HC_SIZE || !row.HC_TSSX) {
+  //     ElMessage.warning("请先填写焊材牌号、焊材型号规格、焊材特殊属性")
+  //     return false
+  //   }
+  // }
 
   tableIndex.value = index
   tableRow.value = row
@@ -603,21 +650,21 @@ const tableEdit = async (val, row, index) => {
   if (tableRole.value == false) {
     return false
   }
-  if (val == "HC_SUP_BATCH_STR") {
-    let params = {
-      id: row.id,
-      HC_NAME: row.HC_NAME, //焊材牌号
-      HC_SIZE: row.HC_SIZE, //焊材型号规格
-      HC_TSSX: row.HC_TSSX, //焊材特殊属性
-      deptId: userStore.deptId, // 部门ID
-      companyId: userStore.companyId, // 公司ID
-    }
-    const res = await GYHJXM004_G02(params)
-    if (res.code == 200) {
-      dialogData.value = res.data
-      dialogVisible.value = true
-    }
-  }
+  // if (val == "HC_SUP_BATCH_STR") {
+  //   let params = {
+  //     id: row.id,
+  //     HC_NAME: row.HC_NAME, //焊材牌号
+  //     HC_SIZE: row.HC_SIZE, //焊材型号规格
+  //     HC_TSSX: row.HC_TSSX, //焊材特殊属性
+  //     deptId: userStore.deptId, // 部门ID
+  //     companyId: userStore.companyId, // 公司ID
+  //   }
+  //   const res = await GYHJXM004_G02(params)
+  //   if (res.code == 200) {
+  //     dialogData.value = res.data
+  //     dialogVisible.value = true
+  //   }
+  // }
   tableData.value.forEach(item => {
     item.editField = ""
   })
@@ -641,6 +688,21 @@ const handleIconClick = icon => {
       handleExport()
       // ElMessage.info("导出功能")
       break
+    case "submit": //提交
+      handleSubmit()
+      break
+    case "approval": //审核
+      handleApproval()
+      break;
+    case "upgrade": //升级
+      handleUpgrade()
+      break
+
+
+
+
+
+
     case "print": // 打印
       handlePrint()
       break
@@ -651,8 +713,8 @@ const handleIconClick = icon => {
 
 // 提交表单
 const submitForm = async () => {
-  const isValid = validateTableData(tableData.value)
-  if (!isValid) return
+  // const isValid = validateTableData(tableData.value)
+  // if (!isValid) return
 
   // const hasEmptyNo = tableData.value.some(item => {
   //   // 空、undefined、空白字符串 都算为空
@@ -665,28 +727,75 @@ const submitForm = async () => {
   // }
 
   // 行内数据不能重复
-  const checkResult = checkDuplicateData(tableData.value)
-  console.log(checkResult, "checkResult,checkResult")
+  // const checkResult = checkDuplicateData(tableData.value)
+  // console.log(checkResult, "checkResult,checkResult")
 
-  if (checkResult.hasDuplicate) {
-    ElMessage.info("行内内容相同不可进行保存！")
-  } else {
-    let params = {
-      LH: route.query.orderNumber, //项目令号
-      userId: userStore.id, //操作人ID：userid
-      list: tableData.value, //表单列表
-      deptId: userStore.deptId, // 部门ID
-      companyId: userStore.companyId, // 公司ID
-    }
-    let res = await GYHJXM004_G03(params)
-    if (res.code == 200) {
-      ElMessage.success("保存成功")
-      getList()
-    }
+  // if (checkResult.hasDuplicate) {
+  //   ElMessage.info("行内内容相同不可进行保存！")
+  // } else {
+  let params = {
+    LH: route.query.orderNumber, //项目令号
+    userId: userStore.id, //操作人ID：userid
+    list: tableData.value, //表单列表
+    deptId: userStore.deptId, // 部门ID
+    companyId: userStore.companyId, // 公司ID
+  }
+  let res = await GYHJXM004_G03(params)
+  if (res.code == 200) {
+    ElMessage.success("保存成功")
+    getList()
+    // }
   }
   return false
 }
 
+//
+const handleSubmit = async () => {
+  if (!validateSelectionStatus(selectListAll.value, 0, "提交")) {
+    return false
+  }
+
+  let params = {
+    LH: route.query.orderNumber, //项目令号
+    userId: userStore.id, //操作人ID：userid
+    list: selectListAll.value, //表单列表
+    deptId: userStore.deptId, // 部门ID
+    companyId: userStore.companyId, // 公司ID
+  }
+
+  let res = await GYHJXM004_G07_post(params)
+  if (res.code == 200) {
+    ElMessage.success("提交成功")
+    getList()
+  } else {
+    ElMessage.error(res.msg)
+
+  }
+}
+// 审核
+const handleApproval = async () => {
+  if (!validateSelectionStatus(selectListAll.value, 1, "审核")) {
+    return false
+  }
+
+  let params = {
+    LH: route.query.orderNumber, //项目令号
+    userId: userStore.id, //操作人ID：userid
+    list: selectListAll.value, //表单列表
+    deptId: userStore.deptId, // 部门ID
+    companyId: userStore.companyId, // 公司ID
+  }
+  let res = await GYHJXM004_G08_post(params)
+  if (res.code == 200) {
+    ElMessage.success("审核成功")
+    getList()
+  } else {
+    ElMessage.error(res.msg)
+
+  }
+
+  console.log(params, "params111111111111111")
+}
 // 校验：tableData 中所有 HF_NO 必须 英文逗号隔开
 function validateTableData(tableData) {
   // 1. 遍历每一行检查
@@ -900,11 +1009,15 @@ const inputBlur = row => {
   }
 }
 
-const handleRowClick = () => {}
-const handleLoadMore = () => {}
-const columnsChange = () => {}
+const handleRowClick = () => { }
+const handleLoadMore = () => { }
+const columnsChange = () => { }
 const handleSelectionChange = row => {
   selectList.value = row
+}
+
+const handleSelectionChangeAll = row => {
+  selectListAll.value = row
 }
 const suppileSave = () => {
   if (selectList.value && selectList.value.length > 0) {
@@ -961,6 +1074,29 @@ const setSupplier = item => {
 // 特殊属性修改
 const setMapStoreSuffix = (index, row) => {
   tableData.value[index].HC_SUP_BATCH_STR = []
+}
+
+
+const handleUpgrade = async () => {
+  if (!validateSelectionStatus(selectListAll.value, 2, "升级")) {
+    return false
+  }
+
+  let params = {
+    LH: route.query.orderNumber, //项目令号
+    userId: userStore.id, //操作人ID：userid
+    list: selectListAll.value, //表单列表
+    deptId: userStore.deptId, // 部门ID
+    companyId: userStore.companyId, // 公司ID
+  }
+  let res = await GYHJXM004_G09_post(params)
+  if (res.code == 200) {
+    ElMessage.success("升级成功！")
+    getList()
+  } else {
+    ElMessage.error(res.msg)
+
+  }
 }
 </script>
 

@@ -97,7 +97,8 @@
             :loading="loading"
             height="100%"
             :showSelection="false"
-            :showSearchIcons="false"
+
+            :showSearchIcons="true"
             :showTotalCount="false"
             :row-key="'rowId'"
             @column-change="handleColumnChange"
@@ -143,38 +144,28 @@
                   v-model="form.wpqrNo"
                   @input="onFormChange"
                 />-->
-                <el-select
+                <el-autocomplete
                   v-model="form.wpqrNo"
                   placeholder="请输入评定编号"
-                  filterable
-                  allow-create
                   clearable
-                  @change="wwpqrNoChange"
-                >
-                  <el-option
-                    v-for="item in tableData"
-                    :key="item.wpqrNo"
-                    :label="item.wpqrNo"
-                    :value="item.wpqrNo"
-                  />
-                </el-select>
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryWpqrNoSuggestions"
+                  :trigger-on-focus="true"
+                  @select="handleWpqrNoSelect"
+                  @change="onFormChange"
+                />
               </el-form-item>
               <el-form-item label="母材:" prop="basicMetal" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.basicMetal"
                   placeholder="请选择母材"
-                  filterable
-                  allow-create
                   clearable
-                  @change="weldMaterialChange($event, 'groupNo')"
-                >
-                  <el-option
-                    v-for="item in selectListAll.mcList"
-                    :key="item.name"
-                    :label="item.name"
-                    :value="item.basicMetal"
-                  />
-                </el-select>
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryMcListSuggestions"
+                  :trigger-on-focus="true"
+                  @select="item => weldMaterialChange(item.value, 'groupNo')"
+                  @change="val => weldMaterialChange(val, 'groupNo')"
+                />
               </el-form-item>
 
               <el-form-item label="母材组别:" prop="groupNo" style="margin-top: 17px">
@@ -186,21 +177,15 @@
               </el-form-item>
 
               <el-form-item label="规格:" prop="mtSize" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.mtSize"
                   placeholder="请选择规格"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryGuigeSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.guigeList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
                 <!-- <el-input
                   placeholder="请输入规格"
                   v-model="form.size"
@@ -231,21 +216,16 @@
                 style="margin-top: 17px"
               >
                 <!-- @change="onFormChange" -->
-                <el-select
+                <el-autocomplete
                   v-model="form.weldMaterial"
                   placeholder="请选择焊接材料"
-                  filterable
                   clearable
-                  allow-create
-                  @change="weldMaterialChange($event, 'hcType')"
-                >
-                  <el-option
-                    v-for="item in selectListAll.hcList"
-                    :key="item.name"
-                    :label="item.name"
-                    :value="item.weldMaterial"
-                  />
-                </el-select>
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryHcListSuggestions"
+                  :trigger-on-focus="true"
+                  @select="item => weldMaterialChange(item.value, 'hcType')"
+                  @change="val => weldMaterialChange(val, 'hcType')"
+                />
               </el-form-item>
 
               <el-form-item label="焊材组别:" prop="hcType" style="margin-top: 17px">
@@ -257,21 +237,15 @@
               </el-form-item>
 
               <el-form-item label="接头形式:" prop="jtType" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.jtType"
                   placeholder="请选择接头形式"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryJtlxSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.jtlxList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
               <!-- prop="basicMetalRange" -->
               <el-form-item label="母材厚度范围:" style="margin-top: 17px">
@@ -298,55 +272,37 @@
                 />
               </el-form-item>
               <el-form-item label="冲击:" prop="impact" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.impact"
                   placeholder="请选择冲击"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryCjSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.cjList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
               <el-form-item label="热处理:" prop="heating" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.heating"
                   placeholder="请选择热处理"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryRclSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.rclList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
               <el-form-item label="预热:" prop="preheatTemp" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.preheatTemp"
                   placeholder="请选择热处理"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryYrSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.yrList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
 
               <el-form-item label="层间温度:" style="margin-top: 17px">
@@ -428,21 +384,15 @@
               </el-form-item>
 
               <el-form-item label="焊接位置:" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.pstFw"
                   placeholder="请选择焊接位置"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryHjwzSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.hjwzList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
 
               <el-form-item
@@ -479,21 +429,15 @@
               </el-form-item>
 
               <el-form-item label="母材:" prop="basicMetal" style="margin-top: 17px">
-                <el-select
+                <el-autocomplete
                   v-model="form.basicMetal"
                   placeholder="请选择母材"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryMcListOMCSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.mcListOMC"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
               <el-form-item label="尺寸:" prop="size" style="margin-top: 17px">
                 <el-input
@@ -572,21 +516,15 @@
                 style="margin-top: 17px"
                 v-if="activeTab === '船标'"
               >
-                <el-select
+                <el-autocomplete
                   v-model="form.classSociety"
                   placeholder="请选择船级社"
-                  filterable
-                  allow-create
                   clearable
+                  popper-class="pqr-form-select-popper"
+                  :fetch-suggestions="queryCjsSuggestions"
+                  :trigger-on-focus="true"
                   @change="onFormChange"
-                >
-                  <el-option
-                    v-for="item in selectListAll.cjsList"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
+                />
               </el-form-item>
             </el-form>
           </div>
@@ -609,7 +547,7 @@ const { proxy } = getCurrentInstance()
 
 // 当前搜索文本
 const currentSearchText = ref("")
-import { h, ref, onMounted } from "vue"
+import { h, ref, onMounted, nextTick } from "vue"
 import { ElMessage, ElMessageBox } from "element-plus"
 
 // 引入接口
@@ -725,6 +663,88 @@ const wwpqrNoChange = (e)=>{
   }
 
 }
+
+const filterStringSuggestions = (source, queryString) => {
+  const keyword = String(queryString ?? "")
+    .trim()
+    .toLowerCase()
+  return (Array.isArray(source) ? source : [])
+    .map(item => String(item ?? "").trim())
+    .filter(Boolean)
+    .filter(item => !keyword || item.toLowerCase().includes(keyword))
+    .map(value => ({ value }))
+}
+
+const queryWpqrNoSuggestions = (queryString, cb) => {
+  const keyword = String(queryString ?? "")
+    .trim()
+    .toLowerCase()
+  cb(
+    tableData.value
+      .map(item => item.wpqrNo)
+      .filter(Boolean)
+      .filter(item => !keyword || String(item).toLowerCase().includes(keyword))
+      .map(value => ({ value: String(value) })),
+  )
+}
+
+const handleWpqrNoSelect = item => {
+  wwpqrNoChange(item?.value)
+}
+
+const queryMcListSuggestions = (queryString, cb) => {
+  const keyword = String(queryString ?? "")
+    .trim()
+    .toLowerCase()
+  cb(
+    selectListAll.value.mcList
+      .filter(item => {
+        const text = `${item.name ?? ""} ${item.basicMetal ?? ""}`.toLowerCase()
+        return !keyword || text.includes(keyword)
+      })
+      .map(item => ({ value: item.basicMetal })),
+  )
+}
+
+const queryHcListSuggestions = (queryString, cb) => {
+  const keyword = String(queryString ?? "")
+    .trim()
+    .toLowerCase()
+  cb(
+    selectListAll.value.hcList
+      .filter(item => {
+        const text = `${item.name ?? ""} ${item.weldMaterial ?? ""}`.toLowerCase()
+        return !keyword || text.includes(keyword)
+      })
+      .map(item => ({ value: item.weldMaterial })),
+  )
+}
+
+const queryGuigeSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.guigeList, queryString))
+}
+const queryJtlxSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.jtlxList, queryString))
+}
+const queryCjSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.cjList, queryString))
+}
+const queryRclSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.rclList, queryString))
+}
+const queryYrSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.yrList, queryString))
+}
+const queryHjwzSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.hjwzList, queryString))
+}
+const queryMcListOMCSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.mcListOMC, queryString))
+}
+const queryCjsSuggestions = (queryString, cb) => {
+  cb(filterStringSuggestions(selectListAll.value.cjsList, queryString))
+}
+
 /** 点击切换tab页 */
 const changeActiveTab = async tab => {
   activeTab.value = tab
@@ -740,66 +760,79 @@ const changeActiveTab = async tab => {
         columnCode: "wpqrNo",
         columnName: "评定编号",
         columnWidth: 200,
+        filterable: true,
       },
       {
         columnCode: "basicMetal",
         columnName: "母材",
         columnWidth: 170,
+        filterable: true,
       },
       {
         columnCode: "mtSize",
         columnName: "规格",
         columnWidth: 170,
+        filterable: true,
       },
       {
         columnCode: "weldProc",
         columnName: "焊接方法",
         columnWidth: 200,
+        filterable: true,
       },
       {
         columnCode: "weldMaterial",
         columnName: "焊接材料",
         columnWidth: 180,
+        filterable: true,
       },
       {
         columnCode: "jtType",
         columnName: "接头形式",
         columnWidth: 160,
+        filterable: true,
       },
       {
         columnCode: "basicMetalRange",
         columnName: "母材厚度范围",
         columnWidth: 180,
+        filterable: true,
       },
       {
         columnCode: "weldMetalRange",
         columnName: "接头金属范围",
         columnWidth: 180,
+        filterable: true,
       },
       {
         columnCode: "impact",
         columnName: "冲击",
         columnWidth: 180,
+        filterable: true,
       },
       {
         columnCode: "heating",
         columnName: "热处理",
         columnWidth: 180,
+        filterable: true,
       },
       {
         columnCode: "preheatTemp",
         columnName: "预热",
         columnWidth: 120,
+        filterable: true,
       },
       {
         columnCode: "attachmentList",
         columnName: "附件",
         columnWidth: 200,
+        filterable: true,
       },
       {
         columnCode: "remark",
         columnName: "备注",
         columnWidth: 200,
+        filterable: true,
       },
     ]
     let params = {
@@ -1454,7 +1487,8 @@ const handleSave = async () => {
       form.value.wpqrBz = activeTab.value
       const res = await PQR_G02_post([form.value])
       if (res.code === 200) {
-        ElMessage.success(res.data)
+        ElMessage.success(res.msg)
+        form.value.wpqrId = res.data
         getList()
       }
     } catch (error) {
@@ -1496,13 +1530,34 @@ const handeleDelete = () => {
   }
 }
 
+async function clearDetailFormValidation() {
+  await nextTick()
+  detailFormref.value?.clearValidate?.()
+}
+
+function restoreFormFromTableRow() {
+  if (isAddMode.value) {
+    form.value = {}
+    isFormModified.value = false
+    return
+  }
+
+  const row = tableData.value[currentRowIndex.value]
+  if (row) {
+    form.value = JSON.parse(JSON.stringify(row))
+    saveOriginalFormData()
+  }
+}
+
 // 处理面板切换事件
-const handlePanelToggle = isOpen => {
+const handlePanelToggle = async isOpen => {
   showRightPanel.value = isOpen
 
-  // 如果关闭右侧面板，重置新增模式
+  // 关闭右侧面板时丢弃未保存编辑并清除校验提示
   if (!isOpen) {
+    restoreFormFromTableRow()
     isAddMode.value = false
+    await clearDetailFormValidation()
   }
 }
 
@@ -1544,11 +1599,14 @@ const handleRowClick = async (row, rowIndex) => {
   form.value = {
     ...JSON.parse(JSON.stringify(row)),
   }
+  saveOriginalFormData()
 
   //打开右侧弹窗
   if (!showRightPanel.value && gridLayoutRef.value) {
     gridLayoutRef.value.toggleRightPanel()
   }
+
+  await clearDetailFormValidation()
 }
 
 // 刷新
@@ -1558,7 +1616,7 @@ const handleRefresh = async () => {
   if (!canContinue) return
   currentSearchText.value = ""
   queryParams.value = {
-    type: "国标",
+    type: activeTab.value,
     listWhere: "0",
   }
   // 关闭右侧面板
@@ -3316,7 +3374,40 @@ onMounted(() => {
 }
 
 .el-select,
-.el-select.el-select--default {
+.el-select.el-select--default,
+.el-autocomplete {
   height: auto !important;
+}
+</style>
+
+<style lang="scss">
+/* autocomplete 下拉挂到 body，与 el-select 下拉白底一致 */
+.pqr-form-select-popper.el-popper,
+.pqr-form-select-popper.el-autocomplete__popper {
+  background-color: #fcfefd !important;
+  border-radius: 8px !important;
+  box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75),
+    4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+  border: none !important;
+}
+
+.pqr-form-select-popper .el-popper__arrow::before {
+  background: #fcfefd !important;
+  border: none !important;
+}
+
+.pqr-form-select-popper .el-autocomplete-suggestion,
+.pqr-form-select-popper .el-autocomplete-suggestion__wrap {
+  background-color: #fcfefd !important;
+  border-radius: 8px !important;
+}
+
+.pqr-form-select-popper .el-autocomplete-suggestion li {
+  color: #333 !important;
+
+  &.highlighted,
+  &:hover {
+    background-color: rgba(0, 85, 141, 0.1) !important;
+  }
 }
 </style>

@@ -89,3 +89,13 @@ export function GYHJXM012_G03(params) {
     });
   }
 }
+
+// 按项目令号导出美标细节图 Excel 文件流。
+export function GYHJXM012_G04_post(data) {
+  return request({
+    url: "/project/detail/GYHJXM012_G04_post",
+    method: "post",
+    data,
+    responseType: "blob",
+  })
+}

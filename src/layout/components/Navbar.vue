@@ -837,7 +837,7 @@ function toggleTheme() {
   display: flex;
   flex-direction: column;
   width: 100%;
-  animation: scrollMessages 14s linear infinite; // 加快滚动速度
+  animation: scrollMessages 50s linear infinite; // 加快滚动速度
 }
 
 .message-content-item {

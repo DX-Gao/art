@@ -155,55 +155,35 @@ const getColumnList = async () => {
   // }
   tableColumns.value = [
     {
-      columnCode: "LH",
-      columnDesc: "令号",
-      columnId: 10,
-      columnName: "令号",
-      columnNameEn: "LH",
-    },
-    {
-      columnCode: "hfNo",
-      columnDesc: "焊缝编号",
-      columnId: 10,
-      columnName: "焊缝编号",
-      columnNameEn: "hfNo",
-    },
-    {
       columnCode: "ncrNo",
       columnDesc: "NCR编号",
       columnId: 10,
       columnName: "NCR编号",
       columnNameEn: "ncrNo",
     },
-    {
-      columnCode: "status",
-      columnDesc: "状态",
+     {
+      columnCode: "ACTION",
+      columnDesc: "动作",
       columnId: 10,
-      columnName: "状态",
-      columnNameEn: "status",
-      slot: "status",
+      columnName: "动作",
+      columnNameEn: "ACTION",
+    },
+
+    {
+      columnCode: "doPerson",
+      columnDesc: "操作人",
+      columnId: 10,
+      columnName: "操作人",
+      columnNameEn: "doPerson",
     },
     {
-      columnCode: "crateBy",
-      columnDesc: "创建人",
+      columnCode: "TIME",
+      columnDesc: "时间",
       columnId: 10,
-      columnName: "创建人",
-      columnNameEn: "crateBy",
+      columnName: "时间",
+      columnNameEn: "TIME",
     },
-    {
-      columnCode: "subPerson",
-      columnDesc: "提交人",
-      columnId: 10,
-      columnName: "提交人",
-      columnNameEn: "subPerson",
-    },
-    {
-      columnCode: "updateBy",
-      columnDesc: "修改人",
-      columnId: 10,
-      columnName: "修改人",
-      columnNameEn: "updateBy",
-    },
+
   ]
 }
 

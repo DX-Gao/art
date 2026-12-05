@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 const MAX_BASE_MATERIAL_COUNT = 3;
 const MAX_HC_MATERIAL_COUNT = 4;
@@ -17,17 +17,81 @@ export function useNodeListBottomStats({
   syncCurrentOptionToRow,
   ElMessage,
   clearBaseMaterialInput,
+  refreshParentBaseMaterialAggregate,
 }) {
-  // 底部统计区只统计父行数据，子行不参与聚合。
   const getParentTableRows = (rows = []) => {
     return (rows || []).filter((row) => isParentRow(row));
   };
 
-  // 规范化母材组合，统一生成统计用 key 和展示用 materials。
-  const normalizeBaseMaterialGroup = (baseMaterial = []) => {
+  // 母材底部统计：按子行 baseMaterial 聚合（与表格子行编辑口径一致）。
+  const getChildTableRows = (rows = []) => {
+    const children = [];
+    getParentTableRows(rows).forEach((parent) => {
+      (Array.isArray(parent?.children) ? parent.children : []).forEach((child) => {
+        if (child && !isParentRow(child)) children.push(child);
+      });
+    });
+    return children;
+  };
+
+  function syncBaseMaterialQuickAddToTable() {
+    const { index, name, childId } = editRowType.value;
+    if (index === undefined || index < 0 || name !== "baseMaterial") return;
+
+    const parentRow = tableData.value[index];
+    if (!parentRow) return;
+
+    const nextValue = [...selectBaseMaterial.value];
+    if (childId) {
+      const child =
+        parentRow.children?.find(
+          (row) => String(row?.id ?? "") === String(childId),
+        ) ?? null;
+      if (child) {
+        child.baseMaterial = nextValue;
+        refreshParentBaseMaterialAggregate?.(parentRow);
+      }
+      return;
+    }
+  }
+
+  function getBaseMaterialEditTargetRow() {
+    const { index, name, childId } = editRowType.value;
+    if (name !== "baseMaterial" || index === undefined || index < 0) {
+      return null;
+    }
+    const parentRow = tableData.value[index];
+    if (!parentRow) return null;
+    if (!childId) return null;
+    return (
+      parentRow.children?.find(
+        (row) => String(row?.id ?? "") === String(childId),
+      ) ?? null
+    );
+  }
+
+  // 母行 baseMaterial 仅为子行汇总展示，不参与底部母材统计。
+  const collectParentBaseMaterialTexts = (rows = []) => {
+    const texts = new Set();
+    getParentTableRows(rows).forEach((parent) => {
+      (Array.isArray(parent?.baseMaterial) ? parent.baseMaterial : []).forEach((item) => {
+        const text = String(formatBaseMaterialText(item) ?? "").trim();
+        if (text) texts.add(text);
+      });
+    });
+    return texts;
+  };
+
+  const normalizeChildBaseMaterialGroup = (
+    baseMaterial = [],
+    excludedParentTexts = new Set(),
+  ) => {
     const materials = (Array.isArray(baseMaterial) ? baseMaterial : [])
       .map((item) => formatBaseMaterialText(item))
-      .filter((item) => String(item ?? "").trim())
+      .filter((item) => {
+        const text = String(item ?? "").trim();
+        return text && !excludedParentTexts.has(text);
+      })
       .sort((a, b) => String(a).localeCompare(String(b)));
 
     return {
@@ -36,12 +100,16 @@ export function useNodeListBottomStats({
     };
   };
 
-  // 统计相同母材组合的出现次数，供底部左侧卡片使用。
+  // 统计相同母材组合的出现次数（按子行），供底部左侧卡片使用。
   const baseMaterialStats = computed(() => {
     const statsMap = new Map();
+    const excludedParentTexts = collectParentBaseMaterialTexts(tableData.value);
 
-    getParentTableRows(tableData.value).forEach((row) => {
-      const normalized = normalizeBaseMaterialGroup(row?.baseMaterial);
+    getChildTableRows(tableData.value).forEach((row) => {
+      const normalized = normalizeChildBaseMaterialGroup(
+        row?.baseMaterial,
+        excludedParentTexts,
+      );
       if (!normalized.key) return;
 
       if (!statsMap.has(normalized.key)) {
@@ -59,12 +127,16 @@ export function useNodeListBottomStats({
     return Array.from(statsMap.values()).sort((a, b) => b.count - a.count);
   });
 
-  // 统计单个母材项的出现次数，供底部右侧卡片使用。
+  // 统计单条子行母材的出现次数，供底部右侧卡片使用。
   const singleBaseMaterialStats = computed(() => {
     const statsMap = new Map();
+    const excludedParentTexts = collectParentBaseMaterialTexts(tableData.value);
 
-    getParentTableRows(tableData.value).forEach((row) => {
-      const normalized = normalizeBaseMaterialGroup(row?.baseMaterial);
+    getChildTableRows(tableData.value).forEach((row) => {
+      const normalized = normalizeChildBaseMaterialGroup(
+        row?.baseMaterial,
+        excludedParentTexts,
+      );
 
       normalized.materials.forEach((material) => {
         const key = String(material ?? "").trim();
@@ -221,6 +293,42 @@ export function useNodeListBottomStats({
       : singleBaseMaterialStats.value
   );
 
+  const dismissedBottomCardKeys = ref(new Set());
+
+  const resetDismissedBottomCards = () => {
+    dismissedBottomCardKeys.value = new Set();
+  };
+
+  const visibleBottomLeftStats = computed(() =>
+    bottomLeftStats.value.filter(
+      (item) => !dismissedBottomCardKeys.value.has(`left:${item.key}`),
+    ),
+  );
+
+  const visibleBottomRightStats = computed(() =>
+    bottomRightStats.value.filter(
+      (item) => !dismissedBottomCardKeys.value.has(`right:${item.key}`),
+    ),
+  );
+
+  const dismissBottomLeftCard = (item) => {
+    const key = String(item?.key ?? "").trim();
+    if (!key) return;
+    dismissedBottomCardKeys.value = new Set([
+      ...dismissedBottomCardKeys.value,
+      `left:${key}`,
+    ]);
+  };
+
+  const dismissBottomRightCard = (item) => {
+    const key = String(item?.key ?? "").trim();
+    if (!key) return;
+    dismissedBottomCardKeys.value = new Set([
+      ...dismissedBottomCardKeys.value,
+      `right:${key}`,
+    ]);
+  };
+
   // 确定底部快捷填充操作的目标行，优先取当前选中父行。
   const getBottomTargetRow = () => {
     const selectedParentRow = selectRow.value.find((row) => isParentRow(row));
@@ -241,16 +349,20 @@ export function useNodeListBottomStats({
       return selectedList;
     }
 
-    const targetRow = getBottomTargetRow();
-    if (!targetRow) return [];
-
     if (config) {
+      const targetRow = getBottomTargetRow();
+      if (!targetRow) return [];
       return Array.isArray(targetRow?.[config.field])
         ? targetRow[config.field]
         : [];
     }
 
-    return Array.isArray(targetRow?.baseMaterial) ? targetRow.baseMaterial : [];
+    const childTarget = getBaseMaterialEditTargetRow();
+    if (childTarget) {
+      return Array.isArray(childTarget.baseMaterial) ? childTarget.baseMaterial : [];
+    }
+
+    return [];
   };
 
   // 左侧组合卡片若其所有项都已存在于当前选中列表，则置灰。
@@ -295,11 +407,7 @@ export function useNodeListBottomStats({
 
     selectBaseMaterial.value.push(materialText);
     clearBaseMaterialInput?.();
-
-    const { index, name } = editRowType.value;
-    if (index !== undefined && name) {
-      tableData.value[index][name] = selectBaseMaterial.value;
-    }
+    syncBaseMaterialQuickAddToTable();
   };
 
   // 快捷向数组型字段加入一组统计项，并同步表格数据。
@@ -372,10 +480,7 @@ export function useNodeListBottomStats({
 
     if (changed) {
       clearBaseMaterialInput?.();
-      const { index, name } = editRowType.value;
-      if (index !== undefined && name) {
-        tableData.value[index][name] = selectBaseMaterial.value;
-      }
+      syncBaseMaterialQuickAddToTable();
     }
   };
 
@@ -393,11 +498,14 @@ export function useNodeListBottomStats({
 
   // 统一导出底部统计区需要的状态与操作。
   return {
-    bottomLeftStats,
-    bottomRightStats,
+    bottomLeftStats: visibleBottomLeftStats,
+    bottomRightStats: visibleBottomRightStats,
     isBottomLeftCardDisabled,
     isBottomRightCardDisabled,
     handleBottomLeftCardDblClick,
     handleBottomRightCardClick,
+    dismissBottomLeftCard,
+    dismissBottomRightCard,
+    resetDismissedBottomCards,
   };
 }

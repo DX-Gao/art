@@ -1,4 +1,4 @@
-import request from "@/utils/request";
+import request from "./request";
 
 // 获取列表列
 export function getColumnList(params) {

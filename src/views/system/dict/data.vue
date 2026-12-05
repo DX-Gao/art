@@ -367,6 +367,7 @@ const tableColumns = ref([
     sortable: true,
     filterable: true,
   },
+  { prop: "dictName", label: "字典类型", width: 120, sortable: true },
   {
     prop: "dictLabel",
     label: "字典标签",

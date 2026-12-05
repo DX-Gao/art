@@ -224,6 +224,48 @@
   background-color: rgba(0, 85, 141, 0.1) !important;
 }
 
+/* el-autocomplete 下拉与 el-select 下拉一致 */
+.el-autocomplete__popper.el-popper {
+  background-color: #FCFEFD !important;
+  border-radius: 8px !important;
+  box-shadow: -6px -6px 18px 0px rgba(59, 68, 81, 0.75), 4px 4px 18px 0px rgba(0, 0, 0, 0.75) !important;
+  border: none !important;
+}
+
+.el-autocomplete__popper .el-popper__arrow::before {
+  background: #FCFEFD !important;
+  border: none !important;
+}
+
+.el-autocomplete-suggestion {
+  background-color: #FCFEFD !important;
+  border-radius: 8px !important;
+}
+
+.el-autocomplete-suggestion__wrap {
+  background-color: #FCFEFD !important;
+}
+
+.el-autocomplete-suggestion li {
+  color: #333 !important;
+}
+
+.el-autocomplete-suggestion li.highlighted,
+.el-autocomplete-suggestion li:hover {
+  background-color: rgba(0, 85, 141, 0.1) !important;
+}
+
+html.dark .el-autocomplete-suggestion li {
+  color: #333 !important;
+  background-color: transparent !important;
+}
+
+html.dark .el-autocomplete-suggestion li.highlighted,
+html.dark .el-autocomplete-suggestion li:hover {
+  background-color: rgba(0, 153, 255, 0.1) !important;
+  color: #333 !important;
+}
+
 /* Dark theme overrides for el-select-dropdown items */
 /* Default item text color and background in dark mode */
 html.dark .el-select-dropdown__item {

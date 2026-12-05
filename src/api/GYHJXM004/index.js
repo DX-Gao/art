@@ -70,3 +70,45 @@ export function GYHJXM004_G06(params) {
     params,
   });
 }
+
+
+export function GYHJXM004_G07_post(data = {}) {
+  return request({
+    url: "/project/weldMatSummary/GYHJXM004_G07_post",
+    method: "post",
+    data,
+    // mock,
+  })
+}
+
+export function GYHJXM004_G08_post(data = {}) {
+  return request({
+    url: "/project/weldMatSummary/GYHJXM004_G08_post",
+    method: "post",
+    data,
+    // mock,
+  })
+}
+
+
+
+
+export function GYHJXM004_G09_post(data = {}) {
+  return request({
+    url: "/project/weldMatSummary/GYHJXM004_G09_post",
+    method: "post",
+    data,
+    // mock,
+  })
+}
+
+
+
+
+export function GYHJXM004_G10(params) {
+  return request({
+    url: "/project/weldMatSummary/GYHJXM004_G10_get",
+    method: "get",
+    params,
+  });
+}

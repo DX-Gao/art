@@ -3,7 +3,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="焊接工艺评定报告"
-    width="55vw"
+    width="1000px"
     :close-on-click-modal="false"
     class="material-select-dialog"
   >
@@ -35,6 +35,7 @@
           :showCheckbox="true"
           :showSearchIcons="false"
           :showTotalCount="10"
+          @row-click="handleRowClick"
           @cell-click="handleRowClick"
           @selection-change="handleColumnChange"
           highlight-current-row
@@ -62,6 +63,7 @@ const searchText = ref('')
 const tableData = ref([])
 const selectedRow = ref(null)
 const customTableRef = ref(null)
+const presetKeys = ref(new Set())
 
 const queryParams = reactive({
   type: "国标",
@@ -98,13 +100,34 @@ const tableColumns = ref([
   }
 ])
 
-// 打开对话框
-const open = async (WPTYPE) => {
+const parsePqrNos = value => {
+  if (Array.isArray(value)) return value.flatMap(item => parsePqrNos(item))
+  if (value == null || value === "") return []
+  return String(value)
+    .split(/[,，;；]+/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+const rowNo = row => String(row?.wpqrNo || row?.pqrNo || "").trim()
+
+const syncPresetKeys = rows => {
+  const visibleNos = new Set(tableData.value.map(rowNo).filter(Boolean))
+  const next = new Set([...presetKeys.value].filter(no => !visibleNos.has(no)))
+  rows.map(rowNo).filter(Boolean).forEach(no => next.add(no))
+  presetKeys.value = next
+}
+
+// 打开对话框。selectedNos 为已填写的评定编号，打开后在列表中勾选回显
+const open = async (WPTYPE, selectedNos) => {
   dialogVisible.value = true
   selectedRow.value = null
   queryParams.pageNum = 1
   queryParams.type = WPTYPE
-   getList()
+  searchText.value = ""
+  queryParams.searchValue = ""
+  presetKeys.value = new Set(parsePqrNos(selectedNos))
+  await getList()
 }
 
 // 获取列表数据
@@ -114,10 +137,13 @@ const getList = async()=> {
   try {
     const res = await PQR_G01_post({...queryParams})
     const data = res.data || []
-    tableData.value = data.map((item, index) => ({
+    const rows = data.map((item, index) => ({
       ...item,
-      id: item.pqrId + `${Date.now()}_${index}`
+      id: item.pqrId + `${Date.now()}_${index}`,
+      checked: presetKeys.value.has(String(item.wpqrNo || item.pqrNo || "").trim()),
     }))
+    selectedRow.value = rows.filter(item => item.checked)
+    tableData.value = rows
   } catch (error) {
     console.error("获取列表失败:", error)
   } finally {
@@ -140,31 +166,46 @@ function handleReset() {
   getList()
 }
 
-// 行点击
-function handleRowClick(row) {
-  //selectedRow.value = row.row
-  // emit('confirm', row.row)
+const getRowKey = row => row?.id || row?.pqrId || row?.wpqrNo || row?.pqrNo
 
+const resolveRow = payload => {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null
+  if (payload.wpqrNo || payload.pqrNo || payload.pqrId || payload.id) return payload
+  if (payload.row && typeof payload.row === "object") return payload.row
+  return null
 }
-//选择中
-const handleColumnChange = (columns) => {
-  console.log(columns)
-  selectedRow.value = columns
 
-
+const getSelectedRows = () => {
+  const raw = selectedRow.value
+  if (Array.isArray(raw)) return raw.filter(Boolean)
+  return raw ? [raw] : []
 }
-// 确定
+
+// 行点击时加入选中，不要用 tableData 反查（表格内部是 clone，勾选状态不在原数据上）
+function handleRowClick(payload) {
+  const row = resolveRow(payload)
+  if (!row) return
+  row.checked = true
+  const list = getSelectedRows()
+  const key = getRowKey(row)
+  selectedRow.value = list.some(item => getRowKey(item) === key) ? list : [...list, row]
+  syncPresetKeys(getSelectedRows())
+}
+
+const handleColumnChange = rows => {
+  selectedRow.value = Array.isArray(rows) ? rows : []
+  syncPresetKeys(selectedRow.value)
+}
+
 const okbtn = () => {
-  if (!selectedRow.value) {
-    ElMessage.warning('请选择一条数据')
+  const rows = getSelectedRows()
+  syncPresetKeys(rows)
+  const wpqrNos = [...presetKeys.value].join(",")
+  if (!wpqrNos) {
+    ElMessage.warning("请至少选择一条数据")
     return
   }
-  // 提取所有 wpqrNo,过滤掉空值,用逗号分隔
-  const wpqrNos = selectedRow.value
-    .map(item => item.wpqrNo)
-    .filter(Boolean)  // 过滤掉 null/undefined/空字符串
-    .join(',')
-  emit('selection-prq', wpqrNos)
+  emit("selection-prq", wpqrNos)
   dialogVisible.value = false
 }
 // 暴露方法给父组件
@@ -186,7 +227,7 @@ defineExpose({
   }
 
   .table-area {
-    min-width: 1200px;
+    min-width: 600px;
   }
 }
 .el-overlay {

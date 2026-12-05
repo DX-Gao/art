@@ -14,43 +14,65 @@
         <tr>
           <th>发文单位</th>
           <td>
-            <el-input
+            <span class="inputSize">{{ form.senderUnit }}</span>
+            <!-- <el-input
               v-model="form.senderUnit"
               class="common-cell-input"
               placeholder=""
-            />
+            /> -->
           </td>
           <th>收文单位</th>
           <td>
-            <el-input
+            <span class="inputSize">{{ form.receiverUnit }}</span>
+            <!-- <el-input
               v-model="form.receiverUnit"
               class="common-cell-input"
               placeholder=""
-            />
+            /> -->
+          </td>
+        </tr>
+        <tr>
+          <th>工作令号</th>
+          <td>
+            <span class="inputSize">{{ form.LH }}</span>
+            <!-- <el-input
+              v-model="form.senderUnit"
+              class="common-cell-input"
+              placeholder=""
+            /> -->
+          </td>
+          <th>焊缝号</th>
+          <td>
+            <span class="inputSize">{{ form.hfNo }}</span>
+            <!-- <el-input
+              v-model="form.receiverUnit"
+              class="common-cell-input"
+              placeholder=""
+            /> -->
           </td>
         </tr>
         <tr>
           <th>发文人/日期</th>
           <td>
-            <el-input
-              v-model="form.senderInfo"
-              class="common-cell-input"
-              placeholder=""
-            />
+            <span class="inputSize">{{ form.senderInfo }}</span>
+            <span class="inputSize" v-if="form.senderDate">/{{ form.senderDate }}</span>
           </td>
           <th>接收人/日期</th>
           <td>
-            <el-input
+            <span class="inputSize">{{ form.receiverInfo }}</span>
+            <!-- <span class="inputSize" v-if="form.receiverInfo">/{{ form.receiverDate }}</span> -->
+            <!-- <el-input
               v-model="form.receiverInfo"
               class="common-cell-input"
               placeholder=""
-            />
+            /> -->
           </td>
         </tr>
         <tr>
           <th>主 题</th>
           <td colspan="3">
-            <el-input v-model="form.subject" class="common-cell-input" placeholder="" />
+            <span class="inputSize">{{ form.subject }}</span>
+            <!-- <el-input v-model="form.subject" class="common-cell-input" placeholder="" /> -->
           </td>
         </tr>
 
@@ -80,6 +102,7 @@
               class="common-textarea"
               style="box-shadow: none !important"
               placeholder="请输入返修工艺"
+
             />
           </td>
         </tr>
@@ -93,6 +116,7 @@
                   <el-select
                     v-model="form.reworkWPS"
                     placeholder="请选择返修工艺"
+
                     @change="handleReworkWpsChange"
                   >
                     <el-option
@@ -108,7 +132,14 @@
               <div class="remark-row">
                 <div class="remark-label">焊材定额</div>
                 <div class="remark-value">
-                  <div class="quota-grid">
+
+
+                  <el-input
+                        v-model="form.quota"
+                        class="common-cell-input"
+                        placeholder="请输入焊材定额"
+                      />
+                  <!-- <div class="quota-grid">
                     <template
                       v-for="(item, index) in form.quotaList"
                       :key="item.id || index"
@@ -135,14 +166,20 @@
                         />
                       </div>
                     </template>
-                  </div>
+                  </div> -->
                 </div>
               </div>
 
               <div class="remark-row">
                 <div class="remark-label">推荐资质</div>
                 <div class="remark-value">
-                  <div class="recom-grid">
+                  <el-input
+                        v-model="form.qualification"
+                        class="common-cell-input"
+                        placeholder="请输入无损检测"
+                      />
+
+                  <!-- <div class="recom-grid">
                     <template v-for="(item, index) in form.methodList" :key="index">
                       <div class="quota-cell">
                         {{ item.method }}
@@ -151,7 +188,7 @@
                         {{ item.qualification }}
                       </div>
                     </template>
-                  </div>
+                  </div> -->
                 </div>
               </div>
 
@@ -232,20 +269,22 @@
     </div>
 
     <div class="btn-area">
-      <el-button type="primary" class="onbutton" @click="handleSave">保存</el-button>
+      <el-button type="primary" class="onbutton" @click="handleSave('save')">保存</el-button>
       <el-button
+      v-if="chkStatus==1"
         v-show="canSubmit"
         type="primary"
         @click="handleSave('submit')"
         class="onbutton"
-        >提交</el-button
+        >受理</el-button
       >
       <el-button
+      v-if="chkStatus==2"
         v-show="canCancelSubmit"
         type="primary"
         class="onbutton"
         @click="handleCancelSubmit"
-        >取消提交</el-button
+        >取消受理</el-button
       >
     </div>
   </div>
@@ -264,7 +303,13 @@ import {
 } from "@/api/GYHJXM009"
 import useUserStore from "@/store/modules/user"
 const userStore = useUserStore()
+const props = defineProps({
 
+  chkStatus: {
+    type: String,
+    default: "",
+  },
+})
 const emit = defineEmits(["handleupdate"])
 
 const detailes = ref(null)
@@ -311,6 +356,8 @@ const form = ref({
       qualification: "", // 推荐资质
     },
   ],
+  quota:'',
+  qualification:"",
   losslessDetection: "", // 无损检测
   checkConfirm: "", // 检查确认
   userDate: "", // 检查人/日期
@@ -359,7 +406,7 @@ const setFormData = async (row, detailData) => {
   form.value = detailData || {}
 
   // 详情回显后由过程检组件加载返工 WPS 下拉选项
-  await getReworkWpsOptions(detailData)
+  // await getReworkWpsOptions(detailData)
 }
 
 // 保存事件
@@ -640,6 +687,18 @@ table th {
   box-shadow: none !important;
   border-radius: 4px;
   border: none !important;
+  --el-input-text-color: #333;
+  color: #333 !important;
+}
+
+:deep(.common-cell-input .el-input__inner) {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+}
+
+:deep(.common-cell-input .el-input__inner::placeholder) {
+  color: #606266 !important;
+  -webkit-text-fill-color: #606266 !important;
 }
 
 :deep(.full-width) {
@@ -721,5 +780,9 @@ table th {
   justify-content: center;
   align-items: center;
   margin-top: 10px;
+}
+
+.inputSize{
+  font-size: 13px;
 }
 </style>

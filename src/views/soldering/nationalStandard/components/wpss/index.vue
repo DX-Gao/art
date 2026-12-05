@@ -1,9 +1,18 @@
 <template>
-  <div class="wps-form">
+  <div class="wps-form" ref="wpsFormRef">
     <el-form ref="wpsGbRef" :model="form" :rules="rules" :disabled="disabled">
       <div class="wps-form-header">
         <div>LMT/HJ-02</div>
-        <div>{{ form.wpsRev }}</div>
+        <div class="wps-form-header__actions">
+          <span>{{ form.wpsRev }}</span>
+          <!-- <button
+            type="button"
+            class="wps-form-fullscreen"
+            @click.stop="toggleReportFullscreen"
+          >
+            {{ isReportFullscreen ? "退出全屏" : "全屏" }}
+          </button> -->
+        </div>
       </div>
       <table class="tg">
         <colgroup>
@@ -50,7 +59,7 @@
             <th class="tg-0lax" colspan="4" style="font-size: 18.5px">
               焊接工艺规程编号/版本<br />
               <span style="font-weight: normal; font-style: normal; color: #000">
-                WPS No. /Rev.</span
+                WPS No./Rev.No.</span
               >
             </th>
             <th
@@ -58,7 +67,7 @@
               colspan="3"
               @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-wpsNoRev')"
             >
-              <el-form-item prop="wpsNoRev">
+              <el-form-item prop="wpsNoRev" class="wpsNoRevClass">
                 <el-autocomplete
                   placeholder=""
                   v-model="form.wpsNoRev"
@@ -66,7 +75,7 @@
                   :fetch-suggestions="queryWpsNoRevSuggestions"
                   :trigger-on-focus="true"
                   @select="handleWpsNoRevSelect"
-                  style="width: 100%"
+                  style="width: 100%; font-size: 18px !important"
                 />
               </el-form-item>
             </th>
@@ -77,25 +86,20 @@
               </span>
             </th>
             <th
-              class="tg-0lax"
+              class="tg-0lax pqr-no-cell"
               colspan="3"
+              @click="handlePqrNoClick"
               @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-pqrNo')"
             >
               <el-form-item prop="pqrNo">
-                <el-input
-                  placeholder=""
-                  v-model="form.pqrNo"
-                  @click="handlePqrNoClick"
-                  readonly
-                />
-                <!--                <el-autocomplete
-                                v-model="form.pqrNo"
-                                placeholder=""
-                                clearable
-                                :fetch-suggestions="queryPqrNoSuggestions"
-                                :trigger-on-focus="true"
-                                style="width: 100%; "
-                              />-->
+                <div class="pqr-no-value">
+                  <span
+                    v-for="(no, index) in pqrNoList"
+                    :key="`${index}-${no}`"
+                    class="pqr-no-item"
+                    >{{ no }}</span
+                  >
+                </div>
               </el-form-item>
             </th>
           </tr>
@@ -322,32 +326,12 @@
                           prop="shieldingGas"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.shieldingGas"
-                            clearable
-                            :fetch-suggestions="queryGasSuggestions"
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
-                            @change="
-                              value =>
-                                handleGasChange('shieldingGas', 'shieldingMixture', value)
-                            "
-                            @select="
-                              item =>
-                                handleGasChange(
-                                  'shieldingGas',
-                                  'shieldingMixture',
-                                  item.value,
-                                )
-                            "
+                            v-model:linked-value="form.shieldingMixture"
+                            storage-key="wpss_gb_shielding_gas_options"
+                            field-type="gas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -365,27 +349,12 @@
                           prop="shieldingMixture"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.shieldingMixture"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryMixtureSuggestions(
-                                  form.shieldingGas,
-                                  queryString,
-                                  cb,
-                                )
-                            "
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
+                            storage-key="wpss_gb_shielding_gas_options"
+                            field-type="mixture"
+                            :parent-gas="form.shieldingGas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -399,7 +368,6 @@
                           prop="shieldingRate"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-
                           <el-input
                             placeholder=""
                             v-model="form.shieldingRate"
@@ -430,32 +398,12 @@
                           prop="trailingGas"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.trailingGas"
-                            clearable
-                            :fetch-suggestions="queryGasSuggestions"
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
-                            @change="
-                              value =>
-                                handleGasChange('trailingGas', 'trailingMixture', value)
-                            "
-                            @select="
-                              item =>
-                                handleGasChange(
-                                  'trailingGas',
-                                  'trailingMixture',
-                                  item.value,
-                                )
-                            "
+                            v-model:linked-value="form.trailingMixture"
+                            storage-key="wpss_gb_trailing_gas_options"
+                            field-type="gas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -473,23 +421,12 @@
                           prop="trailingMixture"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.trailingMixture"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryMixtureSuggestions(form.trailingGas, queryString, cb)
-                            "
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
+                            storage-key="wpss_gb_trailing_gas_options"
+                            field-type="mixture"
+                            :parent-gas="form.trailingGas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -528,32 +465,12 @@
                           prop="backingGas"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.backingGas"
-                            clearable
-                            :fetch-suggestions="queryGasSuggestions"
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
-                            @change="
-                              value =>
-                                handleGasChange('backingGas', 'backingMixture', value)
-                            "
-                            @select="
-                              item =>
-                                handleGasChange(
-                                  'backingGas',
-                                  'backingMixture',
-                                  item.value,
-                                )
-                            "
+                            v-model:linked-value="form.backingMixture"
+                            storage-key="wpss_gb_backing_gas_options"
+                            field-type="gas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -562,23 +479,12 @@
                           prop="backingMixture"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.backingMixture"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryMixtureSuggestions(form.backingGas, queryString, cb)
-                            "
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
+                            storage-key="wpss_gb_backing_gas_options"
+                            field-type="mixture"
+                            :parent-gas="form.backingGas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -612,28 +518,12 @@
                           prop="plasmaGas"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.plasmaGas"
-                            clearable
-                            :fetch-suggestions="queryGasSuggestions"
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
-                            @change="
-                              value =>
-                                handleGasChange('plasmaGas', 'plasmaMixture', value)
-                            "
-                            @select="
-                              item =>
-                                handleGasChange('plasmaGas', 'plasmaMixture', item.value)
-                            "
+                            v-model:linked-value="form.plasmaMixture"
+                            storage-key="wpss_gb_plasma_gas_options"
+                            field-type="gas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -642,23 +532,12 @@
                           prop="plasmaMixture"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.plasmaMixture"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryMixtureSuggestions(form.plasmaGas, queryString, cb)
-                            "
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
+                            storage-key="wpss_gb_plasma_gas_options"
+                            field-type="mixture"
+                            :parent-gas="form.plasmaGas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -697,27 +576,12 @@
                           prop="otherGas"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.otherGas"
-                            clearable
-                            :fetch-suggestions="queryGasSuggestions"
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
-                            @change="
-                              value => handleGasChange('otherGas', 'otherMixture', value)
-                            "
-                            @select="
-                              item =>
-                                handleGasChange('otherGas', 'otherMixture', item.value)
-                            "
+                            v-model:linked-value="form.otherMixture"
+                            storage-key="wpss_gb_other_gas_options"
+                            field-type="gas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -731,23 +595,12 @@
                           prop="otherMixture"
                           style="padding: 0 1.5px; flex: 1; margin-bottom: 0"
                         >
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="form.otherMixture"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryMixtureSuggestions(form.otherGas, queryString, cb)
-                            "
-                            :trigger-on-focus="true"
-                            style="width: 100%"
-                            :style="{
-                              '--el-input-border-color': 'transparent',
-                              border: 'none',
-                              borderBottom: '1px solid #333',
-                              borderRadius: 0,
-                              boxShadow: 'none',
-                            }"
+                            storage-key="wpss_gb_other_gas_options"
+                            field-type="mixture"
+                            :parent-gas="form.otherGas"
+                            :input-style="wpsGasInputStyle"
                           />
                         </el-form-item>
                       </td>
@@ -791,23 +644,15 @@
                   prop="minTemp"
                   style="margin-left: 8px; flex: 1; margin-bottom: 0"
                 >
-                  <el-autocomplete
+                  <GbGasAutocomplete
                     v-model="form.minTemp"
-                    placeholder=""
-                    clearable
-                    :fetch-suggestions="queryMinPreheatTempSuggestions"
-                    :trigger-on-focus="true"
-                    style="width: 100%"
-                    :style="{
-                      '--el-input-border-color': 'transparent',
-                      border: 'none',
-                      borderBottom: '1px solid #333',
-                      borderRadius: 0,
-                      boxShadow: 'none',
-                    }"
+                    storage-key="wpss_gb_min_preheat_temp_options"
+                    field-type="gas"
+                    :auto-fill-map="{}"
+                    :input-style="wpsGasInputStyle"
                   >
                     <template #append>℃</template>
-                  </el-autocomplete>
+                  </GbGasAutocomplete>
                 </el-form-item>
               </div>
               <div style="display: flex; align-items: center">
@@ -816,7 +661,17 @@
                   prop="maxTemp"
                   style="margin-left: 8px; flex: 1; margin-bottom: 0"
                 >
-                  <el-autocomplete
+                  <GbGasAutocomplete
+                    v-model="form.maxTemp"
+                    storage-key="wpss_gb_max_preheat_temp_options"
+                    field-type="gas"
+                    :auto-fill-map="{}"
+                    :input-style="wpsGasInputStyle"
+                  >
+                    <template #append>℃</template>
+                  </GbGasAutocomplete>
+
+                  <!-- <el-autocomplete
                     placeholder=""
                     v-model="form.maxTemp"
                     clearable
@@ -832,7 +687,7 @@
                     }"
                   >
                     <template #append>℃</template>
-                  </el-autocomplete>
+                  </el-autocomplete> -->
                 </el-form-item>
               </div>
               <div style="display: flex; align-items: center">
@@ -1012,48 +867,29 @@
               </div>
             </td>
             <td
-              class="tg-0lax no-show-underline"
+              v-no-shadow
+              class="tg-0lax no-show-underline comma-wrap-cell flat-input-cell"
               colspan="3"
               @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-basicMetal')"
             >
               <div class="cell-line base-metal-group-fields">
                 <el-form-item prop="basicMetal">
-                  <el-autocomplete
-                    placeholder=""
-                    v-model="form.basicMetal"
-                    clearable
-                    :fetch-suggestions="querybasicMetalSuggestions"
-                    :trigger-on-focus="true"
-                    style="width: 100%"
+                  <GbGasAutocomplete
+                    :model-value="commaLineText(form.basicMetal)"
+                    type="textarea"
+                    :autosize="{ minRows: 1, maxRows: 8 }"
+                    storage-key="wpss_gb_base_metal_options"
+                    field-type="gas"
+                    :auto-fill-map="{}"
+                    :input-style="wpsNoBorderInputStyle"
+                    @update:model-value="
+                      value => (form.basicMetal = lineTextToComma(value))
+                    "
                   />
-                  <!--                  <el-input
-                                    placeholder=""
-                                    v-model="form.basicMetal"
-
-                                  />-->
                 </el-form-item>
-<!--                <span class="base-metal-group-separator">/</span>
-                <el-form-item
-                  prop="groupNo"
-                  @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-groupNo')"
-                >
-                  <el-autocomplete
-                    placeholder=""
-                    v-model="form.groupNo"
-                    clearable
-                    :fetch-suggestions="querygroupNoSuggestions"
-                    :trigger-on-focus="true"
-                    style="width: 100%"
-                  />-->
-                  <!--                  <el-input
-                                    placeholder=""
-                                    v-model="form.groupNo"
-
-                                  />
-                </el-form-item>-->
               </div>
             </td>
-            <td class="tg-0lax" colspan="10" rowspan="7">
+            <td class="tg-0lax onprint" colspan="10" rowspan="7">
               <div>技术措施TECHNIQUE</div>
               <table style="width: 100%; border: none; border-collapse: collapse">
                 <colgroup>
@@ -1065,53 +901,38 @@
                     handleRightClick($event, $el, form.wpsNoRev + '-stringOrWeaveBead')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    摆动焊或不摆动焊
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >String or Weave Bead</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="stringOrWeaveBead"
-                      style="margin-left: 8px; flex: 1; margin-bottom: 0"
-                    >
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('stringOrWeaveBead', '摆动焊')
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      摆动焊或不摆动焊
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
                         "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox('stringOrWeaveBead', '摆动焊', checked)
-                        "
-                        >摆动焊 <span style="font-size: 8px">Weave Bead</span>
-                      </el-checkbox>
-                      <el-form-item prop="weaveBeadBk">
-                        <el-input
-                          placeholder=""
-                          :style="{
-                            '--el-input-border-color': 'transparent',
-                            border: 'none',
-                            borderBottom: '1px solid #333',
-                            borderRadius: 0,
-                            boxShadow: 'none',
-                            width: '60px',
-                          }"
-                          v-model="form.weaveBeadBk"
-                        />
-                      </el-form-item>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('stringOrWeaveBead', '直进焊')
-                        "
-                        style="margin-left: 8px"
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox('stringOrWeaveBead', '直进焊', checked)
-                        "
-                        >直进焊 <span style="font-size: 8px">String Bead</span>
-                      </el-checkbox>
-                      <el-form-item prop="stringBeadBk">
+                      >
+                        String or Weave Bead</span
+                      >
+
+                      <el-form-item
+                        prop="stringOrWeaveBead"
+                        style="margin-left: 8px; flex: 1; margin-bottom: 0"
+                      >
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('stringOrWeaveBead', '直进焊')
+                          "
+                          style="margin: 0px 8px"
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox('stringOrWeaveBead', '直进焊', checked)
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px">
+                            直进焊 String Bead</span
+                          >
+                        </el-checkbox>
+                        <!-- <el-form-item prop="stringBeadBk">
                         <el-input
                           placeholder=""
                           :style="{
@@ -1124,44 +945,93 @@
                           }"
                           v-model="form.stringBeadBk"
                         />
+                      </el-form-item> -->
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('stringOrWeaveBead', '摆动焊')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox('stringOrWeaveBead', '摆动焊', checked)
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px">
+                            摆动焊 Weave Bead</span
+                          >
+                        </el-checkbox>
+                        <el-form-item prop="weaveBeadBk">
+                          <el-input
+                            placeholder=""
+                            :style="{
+                              '--el-input-border-color': 'transparent',
+                              border: 'none',
+                              borderBottom: '1px solid #333',
+                              borderRadius: 0,
+                              boxShadow: 'none',
+                              width: '255px',
+                            }"
+                            v-model="form.weaveBeadBk"
+                          />
+                        </el-form-item>
                       </el-form-item>
-                    </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left" colspan="5">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
                     handleRightClick($event, $el, form.wpsNoRev + '-oscillation')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    摆动参数
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >oscillation</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="oscillation"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      摆动参数
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >oscillation</span
+                      >
+                      <el-form-item
+                        prop="oscillation"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.oscillation"
+                          storage-key="wpss_gb_max_oscillation_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.oscillation"
                         :style="{
+                          width: '100%',
                           '--el-input-border-color': 'transparent',
                           border: 'none',
                           borderBottom: '1px solid #333',
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
@@ -1172,160 +1042,237 @@
                     )
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    焊前清理和层间清理
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Initial and Inter-pass Cleanir</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="initialAndInterPassCleanir"
-                      style="margin-left: 8px; flex: 1; margin-bottom: 0"
-                    >
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('initialAndInterPassCleanir', '打磨')
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      焊前清理和层间清理
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
                         "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'initialAndInterPassCleanir',
-                              '打磨',
-                              checked,
-                            )
+                        >Initial and Inter-pass Cleanir</span
+                      >
+                      <el-form-item
+                        prop="initialAndInterPassCleanir"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          border-bottom: 1px solid #000;
+                          margin-right: 5px;
                         "
-                        >打磨 <span style="font-size: 8px">Grinding</span>
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('initialAndInterPassCleanir', '刷')
-                        "
-                        style="margin: 0 8px"
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'initialAndInterPassCleanir',
-                              '刷',
-                              checked,
-                            )
-                        "
-                        >刷 Brushing
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('initialAndInterPassCleanir', '熔剂清洗')
-                        "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
+                      >
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('initialAndInterPassCleanir', '打磨')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'initialAndInterPassCleanir',
+                                '打磨',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >打磨 Grinding</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('initialAndInterPassCleanir', '刷')
+                          "
+                          style="margin: 0 8px"
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'initialAndInterPassCleanir',
+                                '刷',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >刷 Brushing</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked(
                               'initialAndInterPassCleanir',
                               '熔剂清洗',
-                              checked,
                             )
-                        "
-                        >熔剂清洗 <span style="font-size: 8px">Solvent Cleaning</span>
-                      </el-checkbox>
-                    </el-form-item>
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'initialAndInterPassCleanir',
+                                '熔剂清洗',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >熔剂清洗 Solvent Cleaning</span
+                          >
+                        </el-checkbox>
+                      </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
                     handleRightClick($event, $el, form.wpsNoRev + '-methodOfBackGouging')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    背面清根方法
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Method of Back Gouging</span
-                    >
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      背面清根方法
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Method of Back Gouging</span
+                      >
+                      <el-form-item
+                        prop="methodOfBackGouging"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          border-bottom: 1px solid #000;
+                          margin-right: 5px;
+                        "
+                      >
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('methodOfBackGouging', '碳弧气刨')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'methodOfBackGouging',
+                                '碳弧气刨',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >碳弧气刨 Carbon Arc Gouging</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('methodOfBackGouging', '等离子气刨')
+                          "
+                          style="margin: 0 8px"
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'methodOfBackGouging',
+                                '等离子气刨',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >等离子气刨 Plasma Gouging</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('methodOfBackGouging', '打磨')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox('methodOfBackGouging', '打磨', checked)
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >打磨 Grinding</span
+                          >
+                        </el-checkbox>
+                      </el-form-item>
+                    </div>
                   </td>
-                  <td style="border: none; padding: 0; text-align: left" colspan="5">
-                    <el-form-item
-                      prop="methodOfBackGouging"
-                      style="margin-left: 8px; flex: 1; margin-bottom: 0"
-                    >
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('methodOfBackGouging', '碳弧气刨')
-                        "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'methodOfBackGouging',
-                              '碳弧气刨',
-                              checked,
-                            )
-                        "
-                        >碳弧气刨 <span style="font-size: 8px">Carbon Arc Gouging</span>
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('methodOfBackGouging', '等离子气刨')
-                        "
-                        style="margin: 0 8px"
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'methodOfBackGouging',
-                              '等离子气刨',
-                              checked,
-                            )
-                        "
-                        >等离子气刨 Plasma Gouging
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('methodOfBackGouging', '打磨')
-                        "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox('methodOfBackGouging', '打磨', checked)
-                        "
-                        >打磨 <span style="font-size: 8px">Grinding</span>
-                      </el-checkbox>
-                    </el-form-item>
-                  </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left" colspan="5">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
                     handleRightClick($event, $el, form.wpsNoRev + '-multipleOrSinglePass')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    单道焊或多道焊（每面）
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Multiple or Single Pass (per side)</span
-                    >
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      单道焊或多道焊（每面）
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Multiple or Single Pass (per side)</span
+                      >
+                      <el-form-item
+                        prop="multipleOrSinglePass"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          border-bottom: 1px solid #000;
+                          margin-right: 5px;
+                        "
+                      >
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('multipleOrSinglePass', '单道焊')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'multipleOrSinglePass',
+                                '单道焊',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >单道焊 Single Pass</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('multipleOrSinglePass', '多道焊')
+                          "
+                          style="margin-left: 8px"
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'multipleOrSinglePass',
+                                '多道焊',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >多道焊 Multiple Passes</span
+                          >
+                        </el-checkbox>
+                      </el-form-item>
+                    </div>
                   </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="multipleOrSinglePass"
-                      style="margin-left: 8px; flex: 1; margin-bottom: 0"
-                    >
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('multipleOrSinglePass', '单道焊')
-                        "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox('multipleOrSinglePass', '单道焊', checked)
-                        "
-                        >单道焊 <span style="font-size: 8px">Single Pass</span>
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('multipleOrSinglePass', '多道焊')
-                        "
-                        style="margin-left: 8px"
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox('multipleOrSinglePass', '多道焊', checked)
-                        "
-                        >多道焊 <span style="font-size: 8px">Multiple Passes</span>
-                      </el-checkbox>
-                    </el-form-item>
-                  </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
@@ -1336,48 +1283,66 @@
                     )
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    单丝焊或多丝焊
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Multiple or Single Electrode</span
-                    >
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      单丝焊或多丝焊
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Multiple or Single Electrode</span
+                      >
+                      <el-form-item
+                        prop="multipleOrSingleElectrode"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          border-bottom: 1px solid #000;
+                          margin-right: 5px;
+                        "
+                      >
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('multipleOrSingleElectrode', '单丝焊')
+                          "
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'multipleOrSingleElectrode',
+                                '单丝焊',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >单丝焊 Single Electrode</span
+                          >
+                        </el-checkbox>
+                        <el-checkbox
+                          :model-value="
+                            isMultiCheckboxChecked('multipleOrSingleElectrode', '多丝焊')
+                          "
+                          style="margin-left: 8px"
+                          @change="
+                            checked =>
+                              toggleMultiCheckbox(
+                                'multipleOrSingleElectrode',
+                                '多丝焊',
+                                checked,
+                              )
+                          "
+                        >
+                          <span style="font-size: 11px; margin-left: 5px"
+                            >多丝焊Multiple Electrode</span
+                          >
+                        </el-checkbox>
+                      </el-form-item>
+                    </div>
                   </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="multipleOrSingleElectrode"
-                      style="margin-left: 8px; flex: 1; margin-bottom: 0"
-                    >
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('multipleOrSingleElectrode', '单丝焊')
-                        "
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'multipleOrSingleElectrode',
-                              '单丝焊',
-                              checked,
-                            )
-                        "
-                        >单丝焊 <span style="font-size: 8px">Single Electrode</span>
-                      </el-checkbox>
-                      <el-checkbox
-                        :model-value="
-                          isMultiCheckboxChecked('multipleOrSingleElectrode', '多丝焊')
-                        "
-                        style="margin-left: 8px"
-                        @change="
-                          checked =>
-                            toggleMultiCheckbox(
-                              'multipleOrSingleElectrode',
-                              '多丝焊',
-                              checked,
-                            )
-                        "
-                        >多丝焊 <span style="font-size: 8px">Multiple Electrode</span>
-                      </el-checkbox>
-                    </el-form-item>
-                  </td>
+                  <td style="border: none; padding: 0; text-align: left"></td>
                 </tr>
                 <tr
                   @contextmenu="
@@ -1388,23 +1353,36 @@
                     )
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    导电嘴至工件距离(mm)
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Contact Tube to Work Distance</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="contactTubeToWorkDistance"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      导电嘴至工件距离(mm)
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Contact Tube to Work Distance</span
+                      >
+                      <el-form-item
+                        prop="contactTubeToWorkDistance"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.contactTubeToWorkDistance"
+                          storage-key="wpss_gb_contact_tube_distance_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.contactTubeToWorkDistance"
                         :style="{
@@ -1414,30 +1392,46 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-peening')"
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    锤击
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >peening</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="peening"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      锤击
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Peening</span
+                      >
+                      <el-form-item
+                        prop="peening"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.peening"
+                          storage-key="wpss_gb_peening_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.peening"
                         :style="{
@@ -1447,32 +1441,49 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
                     handleRightClick($event, $el, form.wpsNoRev + '-typeOfTTSJoint')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    换热管与管板的连接方式
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >type of TTS Joint</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="typeOfTTSJoint"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      换热管与管板的连接方式
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Type of TTS Joint</span
+                      >
+                      <el-form-item
+                        prop="typeOfTTSJoint"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.typeOfTTSJoint"
+                          storage-key="wpss_gb_type_ttsjoint_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.typeOfTTSJoint"
                         :style="{
@@ -1482,9 +1493,13 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <!-- <td style="border: none; padding: 0; text-align: left">
+
+                  </td> -->
                 </tr>
                 <tr
                   @contextmenu="
@@ -1495,23 +1510,36 @@
                     )
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    换热管与管板接头的清理方法
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Method of clean for TTS Joint</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="methodOfCleanForTTSJoint"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      换热管与管板接头的清理方法
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Method of clean for TTS Joint</span
+                      >
+                      <el-form-item
+                        prop="methodOfCleanForTTSJoint"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.methodOfCleanForTTSJoint"
+                          storage-key="wpss_gb_method_clean_ttsjoint_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.methodOfCleanForTTSJoint"
                         :style="{
@@ -1521,32 +1549,47 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <td style="border: none; padding: 0; text-align: left"></td>
                 </tr>
                 <tr
                   @contextmenu="
                     handleRightClick($event, $el, form.wpsNoRev + '-preplacedMetalLiners')
                   "
                 >
-                  <td style="border: none; padding: 0; text-align: left">
-                    预置金属衬套
-                    <span style="font-size: 11px; font-family: 宋体, sans-serif"
-                      >Preplaced Metal Liners</span
-                    >
-                  </td>
-                  <td style="border: none; padding: 0; text-align: left">
-                    <el-form-item
-                      prop="preplacedMetalLiners"
-                      style="
-                        margin-left: 8px;
-                        flex: 1;
-                        margin-bottom: 0;
-                        margin-right: 8px;
-                      "
-                    >
-                      <el-input
+                  <td style="border: none; padding: 0; text-align: left" colspan="6">
+                    <div style="display: flex; align-items: center">
+                      预置金属衬套
+                      <span
+                        style="
+                          font-size: 11px;
+                          font-family: 宋体, sans-serif;
+                          margin-left: 3px;
+                        "
+                        >Preplaced Metal Liners</span
+                      >
+                      <el-form-item
+                        prop="preplacedMetalLiners"
+                        style="
+                          margin-left: 8px;
+                          flex: 1;
+                          margin-bottom: 0;
+                          margin-right: 8px;
+                        "
+                      >
+                        <GbGasAutocomplete
+                          v-model="form.preplacedMetalLiners"
+                          storage-key="wpss_gb_preplaced_metalLiners_options"
+                          field-type="gas"
+                          :auto-fill-map="{}"
+                          :input-style="wpsGasInputStyle"
+                        >
+                        </GbGasAutocomplete>
+
+                        <!-- <el-input
                         placeholder=""
                         v-model="form.preplacedMetalLiners"
                         :style="{
@@ -1556,9 +1599,11 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
-                    </el-form-item>
+                      /> -->
+                      </el-form-item>
+                    </div>
                   </td>
+                  <td style="border: none; padding: 0; text-align: left"></td>
                 </tr>
                 <tr
                   @contextmenu="
@@ -1585,7 +1630,16 @@
                         margin-right: 8px;
                       "
                     >
-                      <el-input
+                      <GbGasAutocomplete
+                        v-model="form.shapePreplacedMetalLiners"
+                        storage-key="wpss_gb_shape_preplaced_metalLiners_options"
+                        field-type="gas"
+                        :auto-fill-map="{}"
+                        :input-style="wpsGasInputStyle"
+                      >
+                      </GbGasAutocomplete>
+
+                      <!-- <el-input
                         placeholder=""
                         v-model="form.shapePreplacedMetalLiners"
                         :style="{
@@ -1595,7 +1649,7 @@
                           borderRadius: 0,
                           boxShadow: 'none',
                         }"
-                      />
+                      /> -->
                     </el-form-item>
                   </td>
                 </tr>
@@ -1706,7 +1760,8 @@
               </div>
             </td>
             <td
-              class="tg-0lax no-show-underline"
+              v-no-shadow
+              class="tg-0lax no-show-underline comma-wrap-cell flat-input-cell"
               colspan="3"
               @contextmenu="
                 handleRightClick($event, $el, form.wpsNoRev + '-fillerMetalGroupNo')
@@ -1714,12 +1769,19 @@
             >
               <el-form-item prop="fillerMetalGroupNo">
                 <el-autocomplete
+                  class="flat-textarea"
                   placeholder=""
-                  v-model="form.fillerMetalGroupNo"
+                  type="textarea"
+                  :autosize="{ minRows: 1, maxRows: 8 }"
+                  :model-value="commaLineText(form.fillerMetalGroupNo)"
+                  :input-style="wpsNoBorderInputStyle"
                   clearable
                   :fetch-suggestions="queryfillerMetalGroupNoSuggestions"
                   :trigger-on-focus="true"
                   style="width: 100%"
+                  @update:model-value="
+                    value => (form.fillerMetalGroupNo = lineTextToComma(value))
+                  "
                 />
                 <!--                <el-input
                                 placeholder=""
@@ -1739,7 +1801,7 @@
               </div>
             </td>
             <td
-              class="tg-0lax no-show-underline"
+              class="tg-0lax no-show-underline flat-input-cell"
               colspan="3"
               @contextmenu="
                 handleRightClick($event, $el, form.wpsNoRev + '-depositedThincknessRange')
@@ -1894,18 +1956,19 @@
           </tr>
           <tr class="no-show-underline">
             <td colspan="15">
-              <table style="width: 100%">
+              <table style="width: 100%; table-layout: fixed">
                 <colgroup>
+                  <col style="width: 7%" />
                   <col style="width: 10%" />
+                  <col style="width: 9%" />
+                  <col style="width: 6%" />
                   <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
-                  <col style="width: 10%" />
+                  <col style="width: 6%" />
+                  <col style="width: 6%" />
+                  <col style="width: 16%" />
+                  <col style="width: 8%" />
+                  <col style="width: 9%" />
+                  <col style="width: 9%" />
                   <col style="width: 10%" />
                 </colgroup>
                 <thead>
@@ -2059,7 +2122,7 @@
                       "
                     >
                       <div style="font-size: 11px">
-                        最大热输入<br />(KJ/mm)<br />
+                        最大热输入<br />(KJ/cm)<br />
                         <span style="font-size: 12px; font-family: 宋体, sans-serif"
                           >Heat Input , Max.</span
                         >
@@ -2068,7 +2131,7 @@
                   </tr>
                   <tr>
                     <td
-                      class="tg-baqh"
+                      class="tg-baqh wps-col-wide"
                       style="
                         border-top: none;
                         border-left: none;
@@ -2084,7 +2147,7 @@
                       </div>
                     </td>
                     <td
-                      class="tg-baqh"
+                      class="tg-baqh wps-col-narrow"
                       style="
                         border-top: none;
                         border-left: none;
@@ -2100,7 +2163,7 @@
                       </div>
                     </td>
                     <td
-                      class="tg-baqh"
+                      class="tg-baqh wps-col-narrow"
                       style="
                         border-top: none;
                         border-left: none;
@@ -2116,7 +2179,7 @@
                       </div>
                     </td>
                     <td
-                      class="tg-baqh"
+                      class="tg-baqh wps-col-wide"
                       style="
                         border-top: none;
                         border-left: none;
@@ -2204,7 +2267,7 @@
                         </el-form-item>
                       </td>
                       <td
-                        class="tg-baqh"
+                        class="tg-baqh types-wrap-cell"
                         style="
                           border-top: 1px solid black;
                           border-left: none;
@@ -2220,17 +2283,12 @@
                         "
                       >
                         <el-form-item prop="weldingProcess">
-                          <el-autocomplete
-                            placeholder=""
+                          <GbGasAutocomplete
                             v-model="item.weldingProcess"
-                            clearable
-                            :fetch-suggestions="queryweldingProcessSuggestions"
-                            :trigger-on-focus="true"
+                            storage-key="wpss_gb_welding_process_options"
+                            field-type="gas"
+                            :auto-fill-map="{}"
                             @change="value => handleweldingProcessChange(item, value)"
-                            @select="
-                              selected => handleweldingProcessChange(item, selected.value)
-                            "
-                            style="width: 100%"
                           />
                         </el-form-item>
                       </td>
@@ -2247,34 +2305,18 @@
                         "
                       >
                         <el-form-item prop="types">
-                          <el-autocomplete
-                            placeholder=""
-                            :model-value="item.types"
-                            :formatter="formatDiameterInput"
-                            clearable
-                            :fetch-suggestions="
-                              (queryString, cb) =>
-                                queryweldingProcessTypeSuggestions(
-                                  item.weldingProcess,
-                                  queryString,
-                                  cb,
-                                )
-                            "
-                            :trigger-on-focus="true"
-                            @update:model-value="value => handletypeInput(item, value)"
-                            style="width: 100%"
+                          <GbGasAutocomplete
+                            v-model="item.types"
+                            storage-key="wpss_gb_mechanization_type_options"
+                            field-type="gas"
+                            :auto-fill-map="{}"
+                            type="textarea"
+                            autosize
                           />
-                          <!--                      <el-input-->
-                          <!--                        type="textarea"-->
-                          <!--                        autosize-->
-                          <!--                        placeholder=""-->
-                          <!--                        v-model="item.types"-->
-                          <!--                        style="width: 100%; "-->
-                          <!--                      />-->
                         </el-form-item>
                       </td>
                       <td
-                        class="tg-baqh"
+                        class="tg-baqh wps-col-wide comma-wrap-cell"
                         style="
                           border-top: 1px solid black;
                           border-left: none;
@@ -2290,22 +2332,25 @@
                         "
                       >
                         <el-form-item prop="classification">
-                          <el-autocomplete
-                            placeholder=""
-                            v-model="item.classification"
-                            clearable
-                            :fetch-suggestions="queryFillerMetalNameSuggestions"
-                            :trigger-on-focus="true"
-                            @change="value => handleFillerMetalChange(item, value)"
-                            @select="
-                              selected => handleFillerMetalChange(item, selected.value)
+                          <GbGasAutocomplete
+                            :model-value="commaLineText(item.classification)"
+                            type="textarea"
+                            :autosize="{ minRows: 1, maxRows: 6 }"
+                            storage-key="wpss_gb_filler_metal_classification_options"
+                            field-type="gas"
+                            :auto-fill-map="{}"
+                            @update:model-value="
+                              value => (item.classification = lineTextToComma(value))
                             "
-                            style="width: 100%"
+                            @change="
+                              value =>
+                                handleFillerMetalChange(item, lineTextToComma(value))
+                            "
                           />
                         </el-form-item>
                       </td>
                       <td
-                        class="tg-baqh"
+                        class="tg-baqh wps-col-narrow"
                         style="
                           border-top: 1px solid black;
                           border-left: none;
@@ -2321,7 +2366,13 @@
                         "
                       >
                         <el-form-item prop="diameter">
-                          <el-autocomplete
+                          <GbGasAutocomplete
+                            v-model="item.diameter"
+                            storage-key="wpss_gb_diameter_options"
+                            field-type="gas"
+                            :auto-fill-map="{}"
+                          />
+                          <!-- <el-autocomplete
                             placeholder=""
                             :model-value="item.diameter"
                             :formatter="formatDiameterInput"
@@ -2340,11 +2391,11 @@
                               value => handleDiameterInput(item, value)
                             "
                             style="width: 100%"
-                          />
+                          /> -->
                         </el-form-item>
                       </td>
                       <td
-                        class="tg-baqh"
+                        class="tg-baqh wps-col-narrow"
                         style="
                           border-top: 1px solid black;
                           border-left: none;
@@ -2361,24 +2412,19 @@
                       >
                         <div class="cell-line base-metal-group-fields">
                           <el-form-item prop="polarity">
-                            <el-autocomplete
-                              placeholder=""
+                            <GbGasAutocomplete
                               v-model="item.polarity"
-                              clearable
-                              :fetch-suggestions="querypolaritySuggestions"
-                              :trigger-on-focus="true"
-                              style="width: 100%"
+                              storage-key="wpss_gb_polarity_options"
+                              field-type="gas"
+                              :auto-fill-map="{}"
+                              type="textarea"
+                              autosize
                             />
-                            <!--                        <el-input
-                          placeholder=""
-                          v-model="item.polarity"
-
-                        />-->
                           </el-form-item>
                         </div>
                       </td>
                       <td
-                        class="tg-baqh"
+                        class="tg-baqh wps-col-wide"
                         style="
                           border-top: 1px solid black;
                           border-left: none;
@@ -2559,33 +2605,25 @@
               </table>
             </td>
           </tr>
-          <tr class="no-show-underline">
+          <tr class="no-show-underline remarks-row">
             <td
               class="tg-0lax"
               colspan="15"
               @contextmenu="handleRightClick($event, $el, form.wpsNoRev + '-remarks')"
             >
-              <div style="display: flex; min-height: 50px">
+              <div class="remarks-line">
                 <div>备注 Remarks:</div>
                 <el-form-item
                   prop="remarks"
                   style="flex: 1; margin-bottom: 0; margin-left: 8px"
                 >
-<!--                  <el-autocomplete
-                    placeholder=""
-                    type="textarea"
-                    autosize
-                    v-model="item.remarks"
-                    clearable
-                    :fetch-suggestions="querzdrsrSuggestions"
-                    :trigger-on-focus="true"
-                    style="width: 100%"
-                  />-->
                   <el-input
+                    ref="remarksInputRef"
                     placeholder=""
                     type="textarea"
                     v-model="form.remarks"
-                    style="width: 100%; height: 50px; box-shadow: none !important"
+                    @input="resizeRemarksTextarea"
+                    style="width: 100%; box-shadow: none !important"
                   />
                 </el-form-item>
               </div>
@@ -2604,49 +2642,70 @@
             </td>
             <td class="tg-baqh" colspan="2">
               <div class="w-100%">
-                <el-form-item prop="preparedSignUrl">
-                  <img
-                    v-if="form.preparedSignUrl"
-                    style="
-                      width: 110px;
-                      height: 30px;
-                      object-fit: contain;
-                      position: absolute;
-                      margin-top: -10px;
-                    "
-                    :src="url + form.preparedSignUrl"
-                  />
-                  <div class="bzr">
-                    <el-autocomplete
-                      placeholder=""
-                      v-model="form.preparedBy"
-                      clearable
-                      :fetch-suggestions="queryCreateBySuggestions"
-                      value-key="userName"
-                      @select="handleSelectuser"
-                      popper-class=""
+                <el-form-item prop="preparedSignUrl" style="height: 45px">
+                  <div
+                    class="reviewer-sign"
+                    :class="{
+                      'is-editable': canEditPreparer,
+                      'has-sign': !!form.preparedSignUrl,
+                    }"
+                  >
+                    <img
+                      v-if="form.preparedSignUrl"
+                      class="reviewer-sign__img"
+                      :src="url + form.preparedSignUrl"
+                      alt=""
+                    />
+                    <div
+                      v-if="canEditPreparer"
+                      class="reviewer-sign__editor"
+                      :class="{ bzr: !!form.preparedSignUrl }"
                     >
-                      <!-- 自定义下拉选项 -->
-                      <template #default="{ item }">
-                        <div
-                          style="
-                            display: flex;
-                            align-items: center;
-                            justify-content: space-between;
-                          "
-                        >
-                          <div>
-                            <span style="font-weight: 500">{{ item.userId }}</span>
-                            <span style="margin-left: 10px">
-                              {{ item.userName }}
-                            </span>
+                      <el-autocomplete
+                        ref="preparerInputRef"
+                        placeholder=""
+                        v-model="form.preparedBy"
+                        clearable
+                        :fetch-suggestions="queryCreateBySuggestions"
+                        value-key="userName"
+                        @select="handleSelectuser"
+                        @clear="clearPreparer"
+                      >
+                        <!-- 自定义下拉选项 -->
+                        <template #default="{ item }">
+                          <div
+                            style="
+                              display: flex;
+                              align-items: center;
+                              justify-content: space-between;
+                            "
+                          >
+                            <div>
+                              <span style="font-weight: 500">{{ item.userId }}</span>
+                              <span style="margin-left: 10px">
+                                {{ item.userName }}
+                              </span>
+                            </div>
+                            <el-tag size="small" type="info">{{
+                              item.userSignList.length
+                            }}</el-tag>
                           </div>
-                          <el-tag size="small" type="info">{{
-                            item.userSignList.length
-                          }}</el-tag>
-                        </div>
-                      </template>
-                    </el-autocomplete>
+                        </template>
+                      </el-autocomplete>
+                    </div>
+                    <span v-else-if="!form.preparedSignUrl" class="reviewer-sign__name">{{
+                      form.preparedBy
+                    }}</span>
+                    <button
+                      v-if="canEditPreparer && (form.preparedBy || form.preparedSignUrl)"
+                      type="button"
+                      class="reviewer-sign__clear"
+                      title="清除编制人"
+                      @mousedown.prevent
+                      @click.stop="clearPreparer"
+                    >
+                      ×
+                    </button>
                   </div>
                 </el-form-item>
               </div>
@@ -2687,58 +2746,72 @@
             </td>
             <td class="tg-baqh" colspan="2">
               <div class="w-100%">
-                <el-form-item prop="reviewBy">
-                  <img
-                    v-if="form.reviewedSignUrl"
-                    style="
-                      width: 110px;
-                      height: 30px;
-                      object-fit: contain;
-                      position: absolute;
-                      margin-top: -10px;
-                    "
-                    :src="url + form.reviewedSignUrl"
-                  />
-                  <div class="bzr">
-                    <el-autocomplete
-                      placeholder=""
-                      v-model="form.reviewBy"
-                      clearable
-                      :fetch-suggestions="queryCreateBySuggestions"
-                      value-key="userName"
-                      @select="handleSelectuser1"
-                      style="width: 100%; opacity: 0.4"
+                <el-form-item prop="reviewBy" style="height: 45px">
+                  <div
+                    class="reviewer-sign"
+                    :class="{
+                      'is-editable': canEditReviewer,
+                      'has-sign': !!form.reviewedSignUrl,
+                    }"
+                    :title="canEditReviewer ? undefined : '仅审核时可选择审核人'"
+                  >
+                    <img
+                      v-if="form.reviewedSignUrl"
+                      class="reviewer-sign__img"
+                      :src="url + form.reviewedSignUrl"
+                      alt=""
+                    />
+                    <div
+                      v-if="canEditReviewer"
+                      class="reviewer-sign__editor"
+                      :class="{ bzr: !!form.reviewedSignUrl }"
                     >
-                      <!-- 自定义下拉选项 -->
-                      <template #default="{ item }">
-                        <div
-                          style="
-                            display: flex;
-                            align-items: center;
-                            justify-content: space-between;
-                          "
-                        >
-                          <div>
-                            <span style="font-weight: 500">{{ item.userId }}</span>
-                            <span style="margin-left: 10px">
-                              {{ item.userName }}
-                            </span>
+                      <el-autocomplete
+                        ref="reviewerInputRef"
+                        placeholder=""
+                        v-model="form.reviewBy"
+                        clearable
+                        :fetch-suggestions="queryReviewerSuggestions"
+                        value-key="userName"
+                        @select="handleSelectuser1"
+                        @clear="clearReviewer"
+                      >
+                        <!-- 自定义下拉选项 -->
+                        <template #default="{ item }">
+                          <div
+                            style="
+                              display: flex;
+                              align-items: center;
+                              justify-content: space-between;
+                            "
+                          >
+                            <div>
+                              <span style="font-weight: 500">{{ item.userId }}</span>
+                              <span style="margin-left: 10px">
+                                {{ item.userName }}
+                              </span>
+                            </div>
+                            <el-tag size="small" type="info">{{
+                              item.userSignList.length
+                            }}</el-tag>
                           </div>
-                          <el-tag size="small" type="info">{{
-                            item.userSignList.length
-                          }}</el-tag>
-                        </div>
-                      </template>
-                    </el-autocomplete>
+                        </template>
+                      </el-autocomplete>
+                    </div>
+                    <span v-else-if="!form.reviewedSignUrl" class="reviewer-sign__name">{{
+                      form.reviewBy
+                    }}</span>
+                    <button
+                      v-if="canEditReviewer && (form.reviewBy || form.reviewedSignUrl)"
+                      type="button"
+                      class="reviewer-sign__clear"
+                      title="清除审核人"
+                      @mousedown.prevent
+                      @click.stop="clearReviewer"
+                    >
+                      ×
+                    </button>
                   </div>
-                  <!--                <el-autocomplete
-                                  placeholder=""
-                                  v-model="form.reviewBy"
-                                  clearable
-                                  :fetch-suggestions="queryCheckerSuggestions"
-                                  :trigger-on-focus="true"
-                                  style="width: 100%"
-                                />-->
                 </el-form-item>
               </div>
             </td>
@@ -2772,7 +2845,7 @@
     </el-form>
   </div>
 
-<!--  <div class="bottom-area">
+  <!--  <div class="bottom-area">
     <el-button type="primary" @click="handleGeneratePdf">生成pdf</el-button>
   </div>-->
 
@@ -2801,14 +2874,37 @@ import {
   WPS_G15_get,
 } from "@/api/GYHJZC002/index.js"
 import { ElLoading, ElMessage, ElMessageBox } from "element-plus"
-import { onMounted, ref, getCurrentInstance } from "vue"
+import { onMounted, onBeforeUnmount, ref, getCurrentInstance, nextTick, watch, computed } from "vue"
+import { useFormFieldNavigation } from "@/composables/useFormFieldNavigation"
 import html2pdf from "html2pdf.js"
 import ProgressBar from "@/components/ProgressBar/index.vue"
 import PQR from "../components/pqr.vue"
+import GbGasAutocomplete from "@/components/GbGasAutocomplete/index.vue"
+import {
+  rememberGbGasFields,
+  rememberGbGasPair,
+} from "@/components/GbGasAutocomplete/useGasLocalStore.js"
 import request from "@/utils/request"
 // 获取当前实例以访问 $message 等属性
 const { proxy } = getCurrentInstance()
 const wpsGbRef = ref(null)
+const wpsFormRef = ref(null)
+const isReportFullscreen = ref(false)
+useFormFieldNavigation(wpsFormRef)
+
+function syncReportFullscreen() {
+  isReportFullscreen.value = document.fullscreenElement === wpsFormRef.value
+}
+
+async function toggleReportFullscreen() {
+  const report = wpsFormRef.value
+  if (!report) return
+  if (document.fullscreenElement === report) {
+    await document.exitFullscreen()
+    return
+  }
+  await report.requestFullscreen()
+}
 const progressBar = ref(null)
 // 防止用户连续点击保存，重复生成和上传 PDF。
 const isSaving = ref(false)
@@ -2832,9 +2928,6 @@ const wpsDropdownOptions = ref({
   weldProc: [],
   preparedSignUrl: [],
   checker: [],
-  gasType: [],
-  mixture: [],
-  gasMixtureMap: {},
   fillerMetalName: [],
   fillerMetalSize: [],
   fillerMetalSizeMap: {},
@@ -3033,16 +3126,73 @@ const form = ref({
   reviewBy: "", // 审核 (Reviewed By)
   dateTime: "", // 审核日期 (Review date)
   pdfPath: "", // 当前 WPS 表单生成并上传后的 PDF 文件路径
+  imgPath: "", // 报告单截图上传后的服务器路径
 })
 const qpr = ref(null)
+
+const setImportantStyle = (node, prop, value) => {
+  if (
+    node.style.getPropertyValue(prop) === value &&
+    node.style.getPropertyPriority(prop) === "important"
+  ) {
+    return
+  }
+  node.style.setProperty(prop, value, "important")
+}
+
+const clearInputChrome = el => {
+  el.querySelectorAll(
+    ".el-textarea, .el-textarea__inner, .el-input__wrapper, textarea",
+  ).forEach(node => {
+    setImportantStyle(node, "box-shadow", "none")
+    setImportantStyle(node, "border", "none")
+    setImportantStyle(node, "outline", "none")
+    setImportantStyle(node, "background-color", "transparent")
+  })
+}
+
+const vNoShadow = {
+  mounted(el) {
+    clearInputChrome(el)
+    const observer = new MutationObserver(() => clearInputChrome(el))
+    observer.observe(el, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    })
+    el._noShadowObserver = observer
+  },
+  updated(el) {
+    clearInputChrome(el)
+  },
+  unmounted(el) {
+    el._noShadowObserver?.disconnect()
+  },
+}
 //打开pqr弹框
 const handlePqrNoClick = () => {
-  qpr.value.open(form.value.wpsType)
+  qpr.value.open(form.value.wpsType, form.value.pqrNo)
 }
-//获取当前 pqr
 const selectionprq = pqr => {
-  form.value.pqrNo = pqr
+  form.value.pqrNo = Array.isArray(pqr) ? pqr.filter(Boolean).join(",") : pqr || ""
 }
+const pqrNoList = computed(() => {
+  const raw = form.value.pqrNo
+  if (raw == null || raw === "") return []
+  return String(raw)
+    .split(/[,，;；\n]+/)
+    .map(item => item.trim())
+    .filter(Boolean)
+})
+
+const commaLineText = value => String(value ?? "").replace(/[,，]/g, "\n")
+
+const lineTextToComma = value =>
+  String(value ?? "")
+    .replace(/[,，]/g, "\n")
+    .split("\n")
+    .map(item => item.trim())
+    .join(",")
 const normalizeDropdownList = list => {
   if (!Array.isArray(list)) return []
 
@@ -3053,6 +3203,108 @@ const normalizeDropdownList = list => {
 
 const mergeUniqueList = (source = [], append = []) => {
   return [...new Set([...source, ...append])]
+}
+
+/** 国标 WPS 气体字段与本地存储 key 映射 */
+const WPSS_GB_GAS_FIELD_CONFIGS = [
+  {
+    storageKey: "wpss_gb_shielding_gas_options",
+    gasField: "shieldingGas",
+    mixtureField: "shieldingMixture",
+  },
+  {
+    storageKey: "wpss_gb_trailing_gas_options",
+    gasField: "trailingGas",
+    mixtureField: "trailingMixture",
+  },
+  {
+    storageKey: "wpss_gb_backing_gas_options",
+    gasField: "backingGas",
+    mixtureField: "backingMixture",
+  },
+  {
+    storageKey: "wpss_gb_plasma_gas_options",
+    gasField: "plasmaGas",
+    mixtureField: "plasmaMixture",
+  },
+  {
+    storageKey: "wpss_gb_other_gas_options",
+    gasField: "otherGas",
+    mixtureField: "otherMixture",
+  },
+  {
+    storageKey: "wpss_gb_base_metal_options",
+    gasField: "basicMetal",
+    mixtureField: "groupNo",
+  },
+  {
+    storageKey: "wpss_gb_min_preheat_temp_options",
+    gasField: "minTemp",
+  },
+  {
+    storageKey: "wpss_gb_max_preheat_temp_options",
+    gasField: "maxTemp",
+  },
+  {
+    storageKey: "wpss_gb_max_oscillation_options",
+    gasField: "maxTemp",
+  },
+  {
+    storageKey: "wpss_gb_contact_tube_distance_options",
+    gasField: "contactTubeToWorkDistance",
+  },
+  {
+    storageKey: "wpss_gb_peening_options",
+    gasField: "peening",
+  },
+  {
+    storageKey: "wpss_gb_type_ttsjoint_options",
+    gasField: "typeOfTTSJoint",
+  },
+  {
+    storageKey: "wpss_gb_method_clean_ttsjoint_options",
+    gasField: "methodOfCleanForTTSJoint",
+  },
+  {
+    storageKey: "wpss_gb_preplaced_metalLiners_options",
+    gasField: "preplacedMetalLiners",
+  },
+  {
+    storageKey: "wpss_gb_shape_preplaced_metalLiners_options",
+    gasField: "wpsGasInputStyle",
+  },
+]
+
+const wpsGasInputStyle = {
+  "--el-input-border-color": "transparent",
+  border: "none",
+  borderBottom: "1px solid #333",
+  borderRadius: 0,
+  boxShadow: "none",
+}
+
+const wpsNoBorderInputStyle = {
+  "--el-input-border-color": "transparent",
+  "--el-input-hover-border-color": "transparent",
+  "--el-input-focus-border-color": "transparent",
+  "--el-input-bg-color": "transparent",
+  "--el-fill-color-blank": "transparent",
+  border: "none !important",
+  borderRadius: "0",
+  boxShadow: "none !important",
+  outline: "none",
+  backgroundColor: "transparent",
+}
+
+const rememberAllGbGasOptionsFromForm = () => {
+  rememberGbGasFields(form.value, WPSS_GB_GAS_FIELD_CONFIGS)
+  ;(form.value.dataSource || []).forEach(row => {
+    rememberGbGasPair("wpss_gb_welding_process_options", row.weldingProcess)
+    rememberGbGasPair("wpss_gb_mechanization_type_options", row.types)
+    rememberGbGasPair("wpss_gb_filler_metal_classification_options", row.classification)
+    rememberGbGasPair("wpss_gb_diameter_options", row.diameter)
+    rememberGbGasPair("wpss_gb_polarity_options", row.polarity)
+  })
 }
 
 const filterSuggestionList = (list = [], queryString = "", cb) => {
@@ -3096,7 +3348,10 @@ const handleWpsNoRevSelect = async selectedItem => {
     return
   }
 
-  const response = await WPS_G02_get({ wpsId: selectedItem.wpsId })
+  const response = await WPS_G02_get({
+    wpsId: selectedItem.wpsId,
+    type: selectedItem.wpsType ? selectedItem.wpsTyp : "国标",
+  })
   if (response.code !== 200 || !response.data) {
     ElMessage.error(response.msg || "获取WPS详情失败")
     return
@@ -3116,10 +3371,7 @@ const handleWpsNoRevSelect = async selectedItem => {
         ? copiedForm.dataSource
         : createDefaultDataSource(),
   }
-}
-
-const queryMinPreheatTempSuggestions = (queryString, cb) => {
-  filterSuggestionList(wpsDropdownOptions.value["最小预热温度"], queryString, cb)
+  rememberAllGbGasOptionsFromForm()
 }
 
 const createDropdownSuggestions = key => {
@@ -3146,11 +3398,8 @@ const querythincknessRangeFwSuggestions =
   createDropdownSuggestions("角接头焊件母材厚度范围")
 const querythincknessRangeSuggestions =
   createDropdownSuggestions("对接接头焊件母材厚度范围")
-const querybasicMetalSuggestions = createDropdownSuggestions("母材")
-const querygroupNoSuggestions = createDropdownSuggestions("母材组别")
 const queryweldTemperatureSuggestions = createDropdownSuggestions("热处理温度")
 const queryweldTimeSuggestions = createDropdownSuggestions("保温时间")
-const querypolaritySuggestions = createDropdownSuggestions("极性")
 const querydlSuggestions = createDropdownSuggestions("电流")
 const querydySuggestions = createDropdownSuggestions("电压")
 const querysssdSuggestions = createDropdownSuggestions("送丝速度")
@@ -3172,48 +3421,87 @@ const queryCreateBySuggestions = (queryString, cb) => {
   cb(results)
 }
 
-// 选中时的回调
+const preparerInputRef = ref(null)
+let preparerClearing = false
+
 const handleSelectuser = item => {
-  console.log("选中了：", item)
-  if (item.userSignList && typeof item.userSignList === "object") {
-    const values = Object.values(item.userSignList)
-    const randomIndex = Math.floor(Math.random() * values.length)
-    form.value.preparedSignUrl = values[randomIndex]
+  if (preparerClearing || !canEditPreparer.value) return
+  form.value.preparedBy = item?.userName ?? ""
+  const signList = item?.userSignList
+  if (signList && typeof signList === "object") {
+    const values = Object.values(signList).filter(Boolean)
+    form.value.preparedSignUrl = values.length
+      ? values[Math.floor(Math.random() * values.length)]
+      : ""
+    return
   }
+  form.value.preparedSignUrl = ""
 }
+
+const clearPreparer = () => {
+  preparerClearing = true
+  form.value.preparedBy = ""
+  form.value.preparedSignUrl = ""
+  preparerInputRef.value?.blur?.()
+  nextTick(() => {
+    form.value.preparedBy = ""
+    form.value.preparedSignUrl = ""
+    window.setTimeout(() => {
+      preparerClearing = false
+    }, 200)
+  })
+}
+
+watch(
+  () => form.value.preparedBy,
+  value => {
+    if (!String(value ?? "").trim()) {
+      form.value.preparedSignUrl = ""
+    }
+  },
+)
+const reviewerInputRef = ref(null)
+let reviewerClearing = false
+
 const handleSelectuser1 = item => {
-  console.log("选中了：", item)
-  if (item.userSignList && typeof item.userSignList === "object") {
-    const values = Object.values(item.userSignList)
-    const randomIndex = Math.floor(Math.random() * values.length)
-    form.value.reviewedSignUrl = values[randomIndex]
+  if (reviewerClearing || !canEditReviewer.value) return
+  form.value.reviewBy = item?.userName ?? ""
+  const signList = item?.userSignList
+  if (signList && typeof signList === "object") {
+    const values = Object.values(signList).filter(Boolean)
+    form.value.reviewedSignUrl = values.length
+      ? values[Math.floor(Math.random() * values.length)]
+      : ""
+    return
   }
+  form.value.reviewedSignUrl = ""
 }
+
+const clearReviewer = () => {
+  reviewerClearing = true
+  form.value.reviewBy = ""
+  form.value.reviewedSignUrl = ""
+  reviewerInputRef.value?.blur?.()
+  nextTick(() => {
+    form.value.reviewBy = ""
+    form.value.reviewedSignUrl = ""
+    window.setTimeout(() => {
+      reviewerClearing = false
+    }, 200)
+  })
+}
+
+watch(
+  () => form.value.reviewBy,
+  value => {
+    if (!String(value ?? "").trim()) {
+      form.value.reviewedSignUrl = ""
+    }
+  },
+)
 
 const queryCheckerSuggestions = createDropdownSuggestions("checker")
 console.log("queryweldTimeSuggestions", queryweldTimeSuggestions)
-const syncGasDropdownData = gasList => {
-  if (!Array.isArray(gasList)) return
-
-  const gasTypeSet = new Set(wpsDropdownOptions.value.gasType)
-  const mixtureSet = new Set(wpsDropdownOptions.value.mixture)
-  const gasMixtureMap = { ...wpsDropdownOptions.value.gasMixtureMap }
-
-  gasList.forEach(item => {
-    const gasType = String(item?.gasType ?? "").trim()
-    const mixture = String(item?.mixture ?? "").trim()
-    if (!gasType || !mixture) return
-
-    gasTypeSet.add(gasType)
-    mixtureSet.add(mixture)
-    gasMixtureMap[gasType] = mergeUniqueList(gasMixtureMap[gasType], [mixture])
-  })
-
-  wpsDropdownOptions.value.gasType = [...gasTypeSet]
-  wpsDropdownOptions.value.mixture = [...mixtureSet]
-  wpsDropdownOptions.value.gasMixtureMap = gasMixtureMap
-}
-
 const syncFillerMetalDropdownData = fillerMetalList => {
   if (!Array.isArray(fillerMetalList)) return
 
@@ -3260,12 +3548,6 @@ const syncweldProcDropdownData = weldProcList => {
   wpsDropdownOptions.value.weldProcList = weldProcList
   console.log("wpsDropdownOptions", wpsDropdownOptions.value)
 }
-const getMixtureOptions = gasType => {
-  const normalizedGasType = String(gasType ?? "").trim()
-  if (!normalizedGasType) return wpsDropdownOptions.value.mixture
-
-  return wpsDropdownOptions.value.gasMixtureMap[normalizedGasType] || []
-}
 const getweldProcTypeOptions = welProcName => {
   const normalizedHcName = String(welProcName ?? "").trim()
   if (!normalizedHcName) return wpsDropdownOptions.value.weldProcTypeList
@@ -3279,26 +3561,8 @@ const getFillerMetalSizeOptions = hcName => {
   return wpsDropdownOptions.value.fillerMetalSizeMap[normalizedHcName] || []
 }
 
-const queryGasSuggestions = (queryString, cb) => {
-  filterSuggestionList(wpsDropdownOptions.value.gasType, queryString, cb)
-}
-
-const queryMixtureSuggestions = (gasType, queryString, cb) => {
-  filterSuggestionList(getMixtureOptions(gasType), queryString, cb)
-}
-
-const queryFillerMetalNameSuggestions = (queryString, cb) => {
-  filterSuggestionList(wpsDropdownOptions.value.fillerMetalName, queryString, cb)
-}
-
 const queryFillerMetalSizeSuggestions = (hcName, queryString, cb) => {
   filterSuggestionList(getFillerMetalSizeOptions(hcName), queryString, cb)
-}
-const queryweldingProcessSuggestions = (queryString, cb) => {
-  filterSuggestionList(wpsDropdownOptions.value.weldProcName, queryString, cb)
-}
-const queryweldingProcessTypeSuggestions = (weldProcName, queryString, cb) => {
-  filterSuggestionList(getweldProcTypeOptions(weldProcName), queryString, cb)
 }
 // const normalizeDiameterInput = value => {
 //   const inputValue = String(value ?? "").replace(/[^\d.]/g, "")
@@ -3313,32 +3577,11 @@ const handleDiameterInput = (row, value) => {
   // row.diameter = normalizeDiameterInput(value)
   row.diameter = value
 }
-const handletypeInput = (row, value) => {
-  // row.diameter = normalizeDiameterInput(value)
-  row.types = value
-}
-const handleGasChange = (gasField, mixtureField, gasType) => {
-  form.value[gasField] = gasType || ""
-  if (gasType === "99.99%Ar") {
-    form.value[mixtureField] = "N/A 不适用"
-    return
-  } else {
-    const mixtureOptions = getMixtureOptions(gasType)
-    if (mixtureOptions.length === 1) {
-      form.value[mixtureField] = mixtureOptions[0]
-      return
-    }
-  }
-  if (!mixtureOptions.includes(form.value[mixtureField])) {
-    form.value[mixtureField] = ""
-  }
-}
 //焊接方法
 const handleweldingProcessChange = (row, weldProc) => {
-  row.weldingProcess = weldProc || ""
+  const normalized = String(weldProc ?? "").trim()
 
-  const typeOptions = getweldProcTypeOptions(weldProc)
-  console.log("typeOptions", typeOptions)
+  const typeOptions = getweldProcTypeOptions(normalized)
   if (typeOptions.length === 1) {
     row.types = typeOptions[0]
     return
@@ -3349,9 +3592,9 @@ const handleweldingProcessChange = (row, weldProc) => {
   }
 }
 const handleFillerMetalChange = (row, hcName) => {
-  row.classification = hcName || ""
+  const normalized = String(hcName ?? "").trim()
 
-  const sizeOptions = getFillerMetalSizeOptions(hcName)
+  const sizeOptions = getFillerMetalSizeOptions(normalized)
   if (sizeOptions.length === 1) {
     row.diameter = sizeOptions[0]
     return
@@ -3365,7 +3608,6 @@ const handleFillerMetalChange = (row, hcName) => {
 const mergeWpsDropdownData = data => {
   if (!data || typeof data !== "object") return
 
-  syncGasDropdownData(data.gasList)
   syncFillerMetalDropdownData(data.fillerMetalList)
   syncweldProcDropdownData(data.weldingMethodList)
   userList.value = data.userSignList
@@ -3401,8 +3643,35 @@ const getWpsDropdownData = async () => {
   }
 }
 
+const remarksInputRef = ref(null)
+
+function getRemarksTextarea() {
+  const root = remarksInputRef.value?.$el || remarksInputRef.value
+  return root?.querySelector?.("textarea") || null
+}
+
+function resizeRemarksTextarea() {
+  const el = getRemarksTextarea()
+  if (!el) return
+  el.style.height = "30px"
+  el.style.height = `${Math.max(30, el.scrollHeight)}px`
+}
+
+watch(
+  () => form.value.remarks,
+  () => {
+    nextTick(resizeRemarksTextarea)
+  },
+)
+
 onMounted(() => {
   getWpsDropdownData()
+  nextTick(resizeRemarksTextarea)
+  document.addEventListener("fullscreenchange", syncReportFullscreen)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener("fullscreenchange", syncReportFullscreen)
 })
 
 const getFormData = () => {
@@ -3639,6 +3908,24 @@ const deleteRow = index => {
 // 用于判断表单是否可params编辑
 const disabled = ref(false)
 
+/** 表单可编辑时允许选择或清除编制人 */
+const canEditPreparer = computed(() => !disabled.value)
+
+/** 已提交、待审核时才允许选择或清除审核人 */
+const canEditReviewer = computed(() => {
+  if (disabled.value) return false
+  const status = form.value?.wpsStatus ?? form.value?.status
+  return String(status ?? "") === "1"
+})
+
+const queryReviewerSuggestions = (queryString, cb) => {
+  if (!canEditReviewer.value) {
+    cb([])
+    return
+  }
+  queryCreateBySuggestions(queryString, cb)
+}
+
 function hasText(value) {
   return value !== null && value !== undefined && String(value).trim() !== ""
 }
@@ -3704,6 +3991,7 @@ const showFun = (formValue, editble) => {
           ? soutd
           : createDefaultDataSource(),
     }
+    rememberAllGbGasOptionsFromForm()
   } else {
     jdImgPath.value = null
     form.value = {
@@ -3827,13 +4115,14 @@ const showFun = (formValue, editble) => {
       reviewBy: "", // 审核 (Reviewed By)
       dateTime: "", // 审核日期 (Review date)
       pdfPath: "", // 当前 WPS 表单生成并上传后的 PDF 文件路径
+      imgPath: "",
     }
   }
   disabled.value = !editble
 }
 
 /**
- * 供父组件调用：校验表单并保存 WPS 数据，不生成、不上传 PDF。
+ * 供父组件调用：校验表单并保存 WPS 数据（PDF 仍单独生成；报告截图上传暂关闭）。
  */
 const saveWpsForm = async () => {
   if (isSaving.value) {
@@ -3849,6 +4138,11 @@ const saveWpsForm = async () => {
   }
 
   isSaving.value = true
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    text: "正在保存，请稍候",
+    background: "rgba(0, 0, 0, 0.65)",
+  })
   try {
     await sava()
     return true
@@ -3857,6 +4151,7 @@ const saveWpsForm = async () => {
     ElMessage.error(error?.message || "保存失败")
     return false
   } finally {
+    loadingInstance.close()
     isSaving.value = false
   }
 }
@@ -3915,174 +4210,230 @@ const handleGeneratePdf = async () => {
 }
 
 /**
- * 将当前国标 WPS 表单生成 A4 横向 PDF 文件。
+ * 克隆并挂载国标 WPS 报告 DOM（与 PDF / 保存截图共用）。
  */
-const createPdfFile = async () => {
+const mountWpssReportExportClone = async () => {
   const origin = document.querySelector(".wps-form")
   if (!origin) {
     throw new Error("未找到WPS表单，保存已中止")
   }
 
-  let renderHost = null
-  try {
-    const clone = origin.cloneNode(true)
-    const originElements = [origin, ...origin.querySelectorAll("*")]
-    const cloneElements = [clone, ...clone.querySelectorAll("*")]
-    const originControls = origin.querySelectorAll("input, textarea, select")
-    const cloneControls = clone.querySelectorAll("input, textarea, select")
+  const clone = origin.cloneNode(true)
+  clone.querySelectorAll(".reviewer-sign__clear, .wps-form-fullscreen").forEach(el => el.remove())
+  const originElements = [origin, ...origin.querySelectorAll("*")]
+  const cloneElements = [clone, ...clone.querySelectorAll("*")]
+  const originControls = origin.querySelectorAll("input, textarea, select")
+  const cloneControls = clone.querySelectorAll("input, textarea, select")
 
-    // 克隆节点脱离原父级后会丢失继承样式，复制实际文字样式避免静态标签变透明或变白。
-    originElements.forEach((originElement, index) => {
-      const cloneElement = cloneElements[index]
-      if (!cloneElement) return
-      const hasDirectText = Array.from(originElement.childNodes).some(
-        node => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
-      )
-      if (index !== 0 && !hasDirectText) return
+  originElements.forEach((originElement, index) => {
+    const cloneElement = cloneElements[index]
+    if (!cloneElement) return
+    const hasDirectText = Array.from(originElement.childNodes).some(
+      node => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+    )
+    if (index !== 0 && !hasDirectText) return
 
-      const computedStyle = getComputedStyle(originElement)
-      cloneElement.style.color = computedStyle.color
-      cloneElement.style.fontFamily = computedStyle.fontFamily
-      cloneElement.style.fontSize = computedStyle.fontSize
-      cloneElement.style.fontWeight = computedStyle.fontWeight
-      cloneElement.style.fontStyle = computedStyle.fontStyle
-      cloneElement.style.lineHeight = computedStyle.lineHeight
-      cloneElement.style.letterSpacing = computedStyle.letterSpacing
-      cloneElement.style.webkitTextFillColor = computedStyle.color
-    })
+    const computedStyle = getComputedStyle(originElement)
+    cloneElement.style.color = computedStyle.color
+    cloneElement.style.fontFamily = computedStyle.fontFamily
+    cloneElement.style.fontSize = computedStyle.fontSize
+    cloneElement.style.fontWeight = computedStyle.fontWeight
+    cloneElement.style.fontStyle = computedStyle.fontStyle
+    cloneElement.style.lineHeight = computedStyle.lineHeight
+    cloneElement.style.letterSpacing = computedStyle.letterSpacing
+    cloneElement.style.webkitTextFillColor = computedStyle.color
+  })
 
-    // 使用真实文本绘制 PDF 复选框，避免 html2canvas 将伪元素对勾渲染成圆点或菱形。
-    const originCheckboxes = origin.querySelectorAll(".el-checkbox")
-    const cloneCheckboxes = clone.querySelectorAll(".el-checkbox")
-    originCheckboxes.forEach((checkbox, index) => {
-      const cloneCheckbox = cloneCheckboxes[index]
-      const cloneInput = cloneCheckbox?.querySelector(".el-checkbox__input")
-      if (!cloneInput) return
+  const originCheckboxes = origin.querySelectorAll(".el-checkbox")
+  const cloneCheckboxes = clone.querySelectorAll(".el-checkbox")
+  originCheckboxes.forEach((checkbox, index) => {
+    const cloneCheckbox = cloneCheckboxes[index]
+    const cloneInput = cloneCheckbox?.querySelector(".el-checkbox__input")
+    if (!cloneInput) return
 
-      const checked = checkbox
-        .querySelector(".el-checkbox__input")
-        ?.classList.contains("is-checked")
-      const checkboxBox = document.createElement("span")
-      checkboxBox.className = "pdf-checkbox-box"
-      checkboxBox.textContent = checked ? "✓" : ""
-      checkboxBox.style.cssText = [
-        "display:inline-flex",
-        "align-items:center",
-        "justify-content:center",
-        "flex:none",
-        "width:14px",
-        "height:14px",
-        "box-sizing:border-box",
-        "border-radius:2px",
-        `border:1px solid ${checked ? "#00558d" : "#909399"}`,
-        `background:${checked ? "#00558d" : "#ffffff"}`,
-        "color:#ffffff",
-        "-webkit-text-fill-color:#ffffff",
-        "font-family:宋体,sans-serif",
-        "font-size:12px",
-        "font-weight:bold",
-        "line-height:14px",
-      ].join(";")
-      cloneInput.replaceWith(checkboxBox)
-    })
+    const checked = checkbox
+      .querySelector(".el-checkbox__input")
+      ?.classList.contains("is-checked")
+    const checkboxBox = document.createElement("span")
+    checkboxBox.className = "pdf-checkbox-box"
+    checkboxBox.textContent = checked ? "✓" : ""
+    checkboxBox.style.cssText = [
+      "display:inline-flex",
+      "align-items:center",
+      "justify-content:center",
+      "flex:none",
+      "width:14px",
+      "height:14px",
+      "box-sizing:border-box",
+      "border-radius:2px",
+      `border:1px solid ${checked ? "#00558d" : "#909399"}`,
+      `background:${checked ? "#00558d" : "#ffffff"}`,
+      "color:#ffffff",
+      "-webkit-text-fill-color:#ffffff",
+      "font-family:宋体,sans-serif",
+      "font-size:12px",
+      "font-weight:bold",
+      "line-height:14px",
+    ].join(";")
+    cloneInput.replaceWith(checkboxBox)
+  })
 
-    // 将 Element Plus 控件的实时值同步到克隆节点，避免 PDF 中出现空值。
-    originControls.forEach((control, index) => {
-      const cloneControl = cloneControls[index]
-      if (!cloneControl) return
-      // 文件输入框不允许程序化设置 value，跳过
-      if (cloneControl.type === "file") return
+  originControls.forEach((control, index) => {
+    const cloneControl = cloneControls[index]
+    if (!cloneControl) return
+    if (cloneControl.type === "file") return
 
-      cloneControl.value = control.value
-      cloneControl.setAttribute("value", control.value)
-      if (cloneControl.tagName === "TEXTAREA") {
-        cloneControl.textContent = control.value
-      }
-    })
+    cloneControl.value = control.value
+    cloneControl.setAttribute("value", control.value)
+    if (cloneControl.tagName === "TEXTAREA") {
+      cloneControl.textContent = control.value
+    }
+  })
 
-    // 将 Element Plus 输入控件转换为静态文本，避免 html2canvas 重算边框和最小宽度。
-    clone.querySelectorAll(".el-input").forEach(input => {
-      const inner = input.querySelector(".el-input__inner")
-      if (!inner) return
+  clone.querySelectorAll(".el-input").forEach(input => {
+    const inner = input.querySelector(".el-input__inner")
+    if (!inner) return
 
-      const field = document.createElement("span")
-      const appendText = input
-        .querySelector(".el-input-group__append")
-        ?.textContent?.trim()
-      field.className = "pdf-static-field"
-      field.textContent = inner.value || inner.getAttribute("placeholder") || ""
-      const showUnderline = !input.closest(".no-show-underline")
-      field.style.cssText = `display:flex;align-items:center;width:100%;min-height:24px;padding:0 4px;border:0;${
-        showUnderline ? "border-bottom:1px solid #333;" : ""
-      }border-radius:0;box-shadow:none;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;`
-      if (input.classList.contains("el-date-editor")) {
-        field.style.whiteSpace = "nowrap"
-      }
-
-      if (appendText) {
-        const append = document.createElement("span")
-        append.textContent = appendText
-        append.style.cssText = "margin-left:auto;padding-left:4px;color:#909399;"
-        field.appendChild(append)
-      }
-
-      input.replaceWith(field)
-    })
-
-    // 将多行输入框转换为静态文本，保持表格单元格宽度稳定。
-    clone.querySelectorAll(".el-textarea").forEach(textarea => {
-      const inner = textarea.querySelector(".el-textarea__inner")
-      if (!inner) return
-
-      const field = document.createElement("span")
-      field.className = "pdf-static-field"
-      field.textContent = inner.value || inner.getAttribute("placeholder") || ""
-      const showUnderline = !textarea.closest(".no-show-underline")
-      field.style.cssText = `display:block;width:100%;min-height:24px;padding:2px 4px;border:0;${
-        showUnderline ? "border-bottom:1px solid #333;" : ""
-      }border-radius:0;box-shadow:none;white-space:pre-wrap;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;`
-      textarea.replaceWith(field)
-    })
-
-    // 使用绝对图片地址，确保 html2canvas 能加载接口返回的图片。
-    const originImages = origin.querySelectorAll("img")
-    const cloneImages = clone.querySelectorAll("img")
-    originImages.forEach((image, index) => {
-      if (cloneImages[index]) {
-        cloneImages[index].src = image.src
-      }
-    })
-
-    // 按 A4 横向扣除 3mm 页边距后的宽度进行离屏排版，避免内容被裁切。
-    renderHost = document.createElement("div")
-    renderHost.className = "pdf-render-host"
-    renderHost.style.cssText =
-      "position:fixed;left:-100000px;top:0;width:291mm;background:#fff;z-index:-1;"
-    clone.style.width = "291mm"
-    clone.style.height = "auto"
-    clone.style.display = "block"
-    clone.style.boxSizing = "border-box"
-
-    const cloneTable = clone.querySelector(".tg")
-    if (cloneTable) {
-      cloneTable.style.width = "100%"
-      cloneTable.style.tableLayout = "fixed"
+    const field = document.createElement("span")
+    const appendText = input.querySelector(".el-input-group__append")?.textContent?.trim()
+    field.className = "pdf-static-field"
+    field.textContent = inner.value || inner.getAttribute("placeholder") || ""
+    const showUnderline = !input.closest(".no-show-underline")
+    field.style.cssText = `display:flex;align-items:center;width:100%;min-height:24px;padding:0 4px;border:0;${
+      showUnderline ? "border-bottom:1px solid #333;" : ""
+    }border-radius:0;box-shadow:none;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;`
+    if (input.classList.contains("el-date-editor")) {
+      field.style.whiteSpace = "nowrap"
     }
 
-    renderHost.appendChild(clone)
-    document.body.appendChild(renderHost)
-    await document.fonts?.ready
+    if (appendText) {
+      const append = document.createElement("span")
+      append.textContent = appendText
+      append.style.cssText = "margin-left:auto;padding-left:4px;color:#909399;"
+      field.appendChild(append)
+    }
 
-    // 等待克隆节点中的图片完成加载，避免 PDF 中出现空白或加载失败。
-    await Promise.all(
-      Array.from(clone.querySelectorAll("img")).map(image => {
-        if (image.complete) return Promise.resolve()
-        return new Promise(resolve => {
-          image.onload = resolve
-          image.onerror = resolve
-        })
-      }),
-    )
+    input.replaceWith(field)
+  })
+
+  clone.querySelectorAll(".el-textarea").forEach(textarea => {
+    const inner = textarea.querySelector(".el-textarea__inner")
+    if (!inner) return
+
+    const field = document.createElement("span")
+    field.className = "pdf-static-field"
+    field.textContent = inner.value || inner.getAttribute("placeholder") || ""
+    const showUnderline = !textarea.closest(".no-show-underline")
+    field.style.cssText = `display:block;width:100%;min-height:24px;padding:2px 4px;border:0;${
+      showUnderline ? "border-bottom:1px solid #333;" : ""
+    }border-radius:0;box-shadow:none;white-space:pre-wrap;color:#606266;font-size:inherit;line-height:1.4;box-sizing:border-box;`
+    textarea.replaceWith(field)
+  })
+
+  const originImages = origin.querySelectorAll("img")
+  const cloneImages = clone.querySelectorAll("img")
+  originImages.forEach((image, index) => {
+    if (cloneImages[index]) {
+      cloneImages[index].src = image.src
+    }
+  })
+
+  const renderHost = document.createElement("div")
+  renderHost.className = "pdf-render-host"
+  renderHost.style.cssText =
+    "position:fixed;left:-100000px;top:0;width:291mm;background:#fff;z-index:-1;"
+  clone.style.width = "291mm"
+  clone.style.height = "auto"
+  clone.style.display = "block"
+  clone.style.boxSizing = "border-box"
+
+  const cloneTable = clone.querySelector(".tg")
+  if (cloneTable) {
+    cloneTable.style.width = "100%"
+    cloneTable.style.tableLayout = "fixed"
+  }
+
+  renderHost.appendChild(clone)
+  document.body.appendChild(renderHost)
+  await document.fonts?.ready
+
+  await Promise.all(
+    Array.from(clone.querySelectorAll("img")).map(image => {
+      if (image.complete) return Promise.resolve()
+      return new Promise(resolve => {
+        image.onload = resolve
+        image.onerror = resolve
+      })
+    }),
+  )
+
+  const cleanup = () => {
+    renderHost.remove()
+  }
+
+  return { clone, cleanup }
+}
+
+const WPSS_CAPTURE_HTML2CANVAS = {
+  scale: 1.5,
+  useCORS: true,
+  allowTaint: false,
+  backgroundColor: "#ffffff",
+  logging: false,
+}
+
+/**
+ * 将国标 WPS 报告截图为 PNG Blob。
+ */
+const captureReportBlob = async () => {
+  let cleanup = null
+  try {
+    const mounted = await mountWpssReportExportClone()
+    cleanup = mounted.cleanup
+    const { clone } = mounted
+
+    const worker = html2pdf()
+      .set({
+        margin: 0,
+        image: { type: "jpeg", quality: 0.92 },
+        html2canvas: {
+          ...WPSS_CAPTURE_HTML2CANVAS,
+          windowWidth: clone.scrollWidth,
+        },
+        jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+      })
+      .from(clone)
+
+    await worker.toCanvas()
+    const canvas = await worker.get("canvas")
+    if (!canvas) {
+      throw new Error("报告图片生成失败，保存已中止")
+    }
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        blob => {
+          if (blob?.size) resolve(blob)
+          else reject(new Error("报告图片生成失败，保存已中止"))
+        },
+        "image/png",
+        0.92,
+      )
+    })
+  } finally {
+    cleanup?.()
+  }
+}
+
+/**
+ * 将当前国标 WPS 表单生成 A4 横向 PDF 文件。
+ */
+const createPdfFile = async () => {
+  let cleanup = null
+  try {
+    const mounted = await mountWpssReportExportClone()
+    cleanup = mounted.cleanup
+    const { clone } = mounted
 
     const rawName = form.value.wpsNoRev || form.value.wpsNo || `WPS-${Date.now()}`
     const fileName = `${String(rawName).replace(/[\\/:*?"<>|]/g, "_")}.pdf`
@@ -4091,11 +4442,8 @@ const createPdfFile = async () => {
         margin: [3, 3, 3, 3],
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: {
+          ...WPSS_CAPTURE_HTML2CANVAS,
           scale: 2,
-          useCORS: true,
-          allowTaint: false,
-          backgroundColor: "#ffffff",
-          logging: false,
           windowWidth: clone.scrollWidth,
         },
         jsPDF: {
@@ -4122,7 +4470,7 @@ const createPdfFile = async () => {
     console.error("PDF生成失败:", error)
     throw new Error(`PDF生成失败，保存已中止：${error?.message || "未知错误"}`)
   } finally {
-    renderHost?.remove()
+    cleanup?.()
   }
 }
 
@@ -4157,20 +4505,50 @@ const uploadPdfFile = async pdfFile => {
 }
 
 const emits = defineEmits(["savafun"])
+
+// 上传报告单截图到服务器，返回相对路径（供 imgPath 提交）
+const uploadImageBlob = async blob => {
+  const rawName = form.value.wpsNoRev || form.value.wpsNo || `WPS-${Date.now()}`
+  const safeName = String(rawName).replace(/[\\/:*?"<>|]/g, "_")
+  const formData = new FormData()
+  formData.append("file", blob, `${safeName}-${Date.now()}.png`)
+  formData.append("pathName", "wpsfile")
+
+  const res = await request({
+    url: "/common/upload",
+    method: "post",
+    data: formData,
+    headers: {
+      repeatSubmit: false,
+      "Content-Type": "multipart/form-data",
+    },
+  })
+  if (res.code !== 200 || !res.fileName) {
+    throw new Error(res.msg || "图片上传失败")
+  }
+  return res.fileName
+}
+
 /**
- * 将国标 WPS 表单数据提交到保存接口，PDF 路径由生成 PDF 按钮通过 WPS_G15_get 单独保存。
+ * 生成报告截图并提交国标 WPS 数据；PDF 路径仍由生成 PDF 按钮通过 WPS_G15_get 单独保存。
  */
 const sava = async () => {
+  rememberAllGbGasOptionsFromForm()
+
+  // const blob = await captureReportBlob()
+  //const imgPath = await uploadImageBlob(blob)
+
   const { pdfPath: _pdfPath, ...formData } = form.value
   const soutd = form.value.dataSource.map(item => ({
     ...item, // 保留原属性
     // amperage: `${item.amperage0}-${item.amperage1}`,  // 合并 amperage0 和 amperage1
-    voltage: `${item.voltage0}~${item.voltage1}`, // 合并 voltage0 和 voltage1
-    travelSpeed: `${item.travelSpeed0}~${item.travelSpeed1}`, // 合并 travelSpeed0 和 travelSpeed1
+    voltage: `${item.voltage0 ?? ""}~${item.voltage1 ?? ""}`, // 合并 voltage0 和 voltage1
+    travelSpeed: `${item.travelSpeed0 ?? ""}~${item.travelSpeed1 ?? ""}`, // 两边都没值时只保留 ~
   }))
   const data = {
     ...formData,
     jdImgPath: jdImgPath.value,
+    // imgPath,
     dataSource: soutd,
     wpsNo: form.value.wpsNoRev.split("/")[0] || "",
     wpsRev: form.value.wpsNoRev.split("/")[1] || "",
@@ -4187,6 +4565,7 @@ const sava = async () => {
   if (savedWpsId) {
     form.value.wpsId = savedWpsId
   }
+  // form.value.imgPath = imgPath
   return savedWpsId
 }
 /**
@@ -4235,6 +4614,7 @@ const printWpsForm = () => {
   }
 
   const cloneContent = printContent.cloneNode(true)
+  cloneContent.querySelectorAll(".wps-form-fullscreen").forEach(el => el.remove())
 
   // 处理输入框
   cloneContent.querySelectorAll(".el-input__inner, .el-textarea__inner").forEach(el => {
@@ -4339,6 +4719,9 @@ const printWpsForm = () => {
     height: 220mm;
     transform: scale(0.9);
 }
+    .onprint span{
+      width:auto;
+    }
 
 
         .tg {
@@ -4610,6 +4993,7 @@ const exportToPdf = () => {
 
     // 克隆页面（完全原样）
     const clone = origin.cloneNode(true)
+    clone.querySelectorAll(".wps-form-fullscreen").forEach(el => el.remove())
 
     // 获取WPS编号作为文件名
     const wpsNo = form.value.wpsNo || form.value.wpsNoRev?.split("/")[0] || "WPS表单"
@@ -4712,7 +5096,7 @@ defineExpose({
   saveWpsForm,
   printWpsForm,
   exportToPdf,
-  handleGeneratePdf
+  handleGeneratePdf,
 })
 /**===================================供父组件调用的方法结束============================================ */
 </script>
@@ -4776,6 +5160,38 @@ defineExpose({
   word-break: normal;
 }
 
+.tg th.pqr-no-cell {
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+  vertical-align: middle;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pqr-no-cell :deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+.pqr-no-cell :deep(.el-form-item__content) {
+  line-height: normal !important;
+}
+
+.pqr-no-value {
+  width: 100%;
+  min-height: 22px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.pqr-no-item {
+  display: block;
+  line-height: 18px;
+  font-size: 12px;
+  white-space: normal;
+  word-break: break-all;
+}
+
 .tg .tg-baqh {
   text-align: center;
 }
@@ -4791,9 +5207,127 @@ defineExpose({
   padding: 0 5px;
 }
 
+.tg td.wps-col-wide {
+  width: 16%;
+}
+
+.tg td.wps-col-narrow {
+  width: 6%;
+  white-space: normal;
+  word-break: break-word;
+}
+
 .cell-line {
   display: flex;
   align-items: center;
+}
+
+.tg td.comma-wrap-cell {
+  height: auto !important;
+  overflow: visible;
+  white-space: normal;
+  vertical-align: middle;
+  padding: 1px 4px;
+}
+
+.tg td.comma-wrap-cell :deep(.el-form-item) {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.tg td.comma-wrap-cell :deep(.el-form-item__content) {
+  width: 100%;
+  line-height: normal !important;
+  justify-content: center;
+}
+
+.tg td.comma-wrap-cell :deep(.el-input),
+.tg td.comma-wrap-cell :deep(.el-textarea),
+.tg td.comma-wrap-cell :deep(.el-autocomplete) {
+  width: 100%;
+  height: auto !important;
+}
+
+.tg td.comma-wrap-cell :deep(.el-textarea__inner) {
+  min-height: 20px !important;
+  padding: 0 2px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  background-color: transparent;
+  text-align: center;
+  font-family: 宋体, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  color: #000;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.tg td.types-wrap-cell {
+  height: auto !important;
+  overflow: visible;
+  white-space: normal;
+  vertical-align: middle;
+  padding: 1px 2px;
+}
+
+.tg td.types-wrap-cell :deep(.el-form-item),
+.tg td.types-wrap-cell :deep(.el-form-item__content),
+.tg td.types-wrap-cell :deep(.el-autocomplete),
+.tg td.types-wrap-cell :deep(.el-textarea) {
+  width: 100%;
+  height: auto !important;
+}
+
+.tg td.types-wrap-cell :deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+.tg td.types-wrap-cell :deep(.el-form-item__content) {
+  line-height: normal !important;
+  justify-content: center;
+}
+
+.tg td.types-wrap-cell :deep(.el-textarea__inner) {
+  min-height: 20px !important;
+  height: auto !important;
+  padding: 0 2px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  background-color: transparent;
+  text-align: center;
+  font-family: 宋体, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  color: #000;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.tg td.flat-input-cell {
+  --el-input-border-color: transparent;
+  --el-input-hover-border-color: transparent;
+  --el-input-focus-border-color: transparent;
+  --el-input-bg-color: transparent;
+  --el-fill-color-blank: transparent;
+}
+
+.tg td.flat-input-cell :deep(.el-input__wrapper),
+.tg td.flat-input-cell :deep(.el-input__wrapper:hover),
+.tg td.flat-input-cell :deep(.el-input__wrapper.is-focus),
+.tg td.flat-input-cell :deep(.el-textarea__inner),
+.tg td.flat-input-cell :deep(.el-textarea__inner:hover),
+.tg td.flat-input-cell :deep(.el-textarea__inner:focus) {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
 }
 
 .base-metal-group-fields {
@@ -4810,6 +5344,55 @@ defineExpose({
     width: 100%;
     height: 20px;
   }
+
+  :deep(.el-input__wrapper) {
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+
+  :deep(.el-input__wrapper.is-focus) {
+    box-shadow: none !important;
+  }
+}
+
+.no-show-underline {
+  :deep(.el-input__wrapper) {
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+
+  :deep(.el-input__wrapper.is-focus) {
+    box-shadow: none !important;
+  }
+}
+
+.remarks-row {
+  td {
+    height: auto !important;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+
+  :deep(.el-form-item),
+  :deep(.el-form-item__content) {
+    height: auto !important;
+    line-height: normal !important;
+  }
+
+  :deep(.el-textarea__inner) {
+    min-height: 30px !important;
+    box-shadow: none !important;
+    resize: none;
+    overflow: hidden;
+    line-height: 18px;
+    white-space: pre-wrap;
+  }
+}
+
+.remarks-line {
+  display: flex;
+  align-items: flex-start;
+  min-height: 30px;
 }
 
 .base-metal-group-separator {
@@ -4831,12 +5414,39 @@ defineExpose({
 }
 
 .wps-form {
+  position: relative;
   display: flex;
   justify-content: center;
   width: 297mm;
   // height: 210mm;
   box-sizing: border-box;
   padding: 10px 10px 26px;
+}
+
+.wps-form:fullscreen {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+  justify-content: flex-start;
+}
+
+.wps-form-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wps-form-fullscreen {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #409eff;
+  border-radius: 4px;
+  background: #fff;
+  color: #409eff;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
 }
 
 .image-upload-container {
@@ -4973,9 +5583,83 @@ defineExpose({
 .bzr:hover {
   opacity: 1;
 }
-:deep(.el-form-item--default .el-form-item__content){
+.reviewer-sign {
+  position: relative;
+  width: 100%;
+  height: 45px;
+}
+
+.reviewer-sign.is-editable {
+  cursor: text;
+}
+
+.reviewer-sign__img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 110px;
+  height: 40px;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.reviewer-sign__editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.reviewer-sign__name {
+  display: block;
+  width: 100%;
+  line-height: 45px;
+  text-align: center;
+}
+
+.reviewer-sign__clear {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #909399;
+  color: #fff;
+  font-size: 14px;
+  line-height: 14px;
+  cursor: pointer;
+}
+
+.reviewer-sign__clear:hover {
+  background: #f56c6c;
+}
+
+.reviewer-sign :deep(.el-autocomplete),
+.reviewer-sign :deep(.el-input) {
+  width: 100%;
+  height: 100%;
+}
+
+.reviewer-sign :deep(.el-input__wrapper) {
+  width: 100%;
+  height: 100%;
+  background-color: transparent;
+  box-shadow: none !important;
+}
+
+.reviewer-sign :deep(.el-input__inner) {
+  text-align: center;
+}
+:deep(.el-form-item--default .el-form-item__content) {
   //height: 22px !important;
-  line-height: 17px !important;;
+  line-height: 17px !important;
 }
 
 /* 图片预览容器 */
@@ -5052,5 +5736,40 @@ defineExpose({
   justify-content: center;
   // width: 100%;
   // background-color: #fff;
+}
+</style>
+<style>
+.wpsNoRevClass .el-input__inner {
+  font-size: 18px !important;
+}
+
+.wps-form td.flat-input-cell .el-input__wrapper,
+.wps-form td.flat-input-cell .el-input__wrapper:hover,
+.wps-form td.flat-input-cell .el-input__wrapper.is-focus,
+.wps-form td.flat-input-cell .el-textarea__inner,
+.wps-form td.flat-input-cell .el-textarea__inner:hover,
+.wps-form td.flat-input-cell .el-textarea__inner:focus,
+.wps-form td.flat-input-cell .el-textarea__inner.is-focus,
+.wps-form td.comma-wrap-cell .el-input__wrapper,
+.wps-form td.comma-wrap-cell .el-input__wrapper:hover,
+.wps-form td.comma-wrap-cell .el-input__wrapper.is-focus,
+.wps-form td.comma-wrap-cell .el-textarea__inner,
+.wps-form td.comma-wrap-cell .el-textarea__inner:hover,
+.wps-form td.comma-wrap-cell .el-textarea__inner:focus,
+.wps-form td.comma-wrap-cell textarea {
+  --el-input-border-color: transparent !important;
+  --el-input-hover-border-color: transparent !important;
+  --el-input-focus-border-color: transparent !important;
+  --el-input-bg-color: transparent !important;
+  --el-fill-color-blank: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+.el-textarea .el-input--default {
+  box-shadow: none !important;
 }
 </style>

@@ -3,6 +3,7 @@
     <div class="line">
       <div class="left">
         <div class="select-wrapper">
+
           <p class="title">计算类型</p>
           <el-select
             v-model="computeTypeSelect"
@@ -336,6 +337,7 @@
           </div>
         </template>
         <template v-else>
+
           <div class="line-form">
             <el-form-item
               prop="method"
@@ -383,7 +385,7 @@
           <div class="line-form">
             <el-form-item
               prop="length"
-              label="长度(m)"
+              label="长度(mm)"
               label-width="110px"
               label-position="right"
             >
@@ -414,11 +416,12 @@
 
     <div class="result-preview">
       <CustomTableE
-        :data="resultTableRows"
+        :data="resultGridRows"
         :columns="resultTableColumns"
         height="100%"
         :saveType="true"
         :show-index-column="false"
+        row-key="hfNo"
         class="result-grid-table"
       >
         <template #node="{ row }">
@@ -430,20 +433,30 @@
           #[column.slot]="{ row }"
         >
           <div
+            v-if="row[column.columnKey]"
             class="result-cell"
-            :class="{ active: isActiveGridCell(getGridCell(row, column.columnKey)) }"
-            @click="setActiveGridCell(getGridCell(row, column.columnKey))"
+            :class="{ active: isActiveGridCell(row[column.columnKey]) }"
+            @click="setActiveGridCell(row[column.columnKey])"
           >
             <el-input-number
-              v-model="getGridCell(row, column.columnKey).computedNum"
+              :key="`${resultGridVersion}-${row[column.columnKey].cellKey}`"
+              v-model="row[column.columnKey].computedNum"
               controls-position="right"
               class="common-input-number"
-              @click.stop="setActiveGridCell(getGridCell(row, column.columnKey))"
-              @blur="handleComputedNumBlur(getGridCell(row, column.columnKey))"
+              @click.stop="setActiveGridCell(row[column.columnKey])"
+              @blur="handleComputedNumBlur(row[column.columnKey])"
             />
           </div>
         </template>
       </CustomTableE>
+    </div>
+    <div class="btns btnList">
+       <el-button
+          class="btn"
+          @click="setSave()"
+        >
+          保存
+        </el-button>
     </div>
   </div>
 </template>
@@ -458,13 +471,18 @@ import {
   saveQuotaResult,
   saveComputedRes,
   GYHJXM013_G32_post,
+  GYHJXM013_G22_get
 } from "@/api/GYHJXM013/index.js"
 import CustomTableE from "@/components/CustomTableE/index.vue"
 import { useRoute } from "vue-router"
 import {
   distributeQuotaResultsToGrid,
+  extractQuotaComputedNum,
+  findQuotaResultItemForCell,
   getQuotaResultSignature,
+  normalizeQuotaResultFields,
 } from "./quotaResultDistribution.js"
+import { expandHfNoItems } from "../NodeList/utils/expandHfNo.js"
 import computeTypeButtImage from "../NodeList/assets/1.png"
 import computeTypePipeImage from "../NodeList/assets/2.png"
 import computeTypeSurfacingImage from "../NodeList/assets/3.png"
@@ -501,7 +519,7 @@ const props = defineProps({
     }),
   },
 })
-const emits = defineEmits(["save-quota-result"])
+const emits = defineEmits(["save-quota-result", "refresh-joint-list"])
 const COMPUTE_TYPE = {
   BUTT: "1",
   PIPE: "2",
@@ -598,6 +616,7 @@ const resultsList = ref([])
 const computeTypeImageUrl = ref("")
 const resultColumns = ref([])
 const resultGridRows = ref([])
+const resultGridVersion = ref(0)
 const activeGridCellKey = ref("")
 const totalWeight = ref(0) // 总重量
 
@@ -608,6 +627,9 @@ function normalizeListResponse(res) {
   if (Array.isArray(payload?.records)) return payload.records
   if (Array.isArray(payload?.list)) return payload.list
   if (Array.isArray(payload?.data)) return payload.data
+  if (Array.isArray(payload?.dedata)) return payload.dedata
+  if (Array.isArray(payload?.resultItems)) return payload.resultItems
+  if (Array.isArray(payload?.resultList)) return payload.resultList
   return payload ? [payload] : []
 }
 
@@ -617,15 +639,7 @@ function toQuotaNumber(value) {
 }
 
 function normalizeQuotaResultItem(item = {}) {
-  return {
-    ...item,
-    hfNo: String(item.hfNo ?? "").trim(),
-    wpsNo: item.wpsNo,
-    weldProcess: item.weldProcess ?? item.hjFf ?? "",
-    mname: item.mname ?? item.hcHjPh ?? "",
-    packagestd: item.packagestd ?? item.hcGg ?? "",
-    computedNum: toQuotaNumber(item.computedNum ?? item.yl),
-  }
+  return normalizeQuotaResultFields(item)
 }
 
 // 提取结果列的唯一标识，便于将接口结果转换成表格列。
@@ -648,15 +662,10 @@ const resultTableColumns = computed(() => [
     columnWidth: 180,
   })),
 ])
-const resultTableRows = computed(() =>
-  resultGridRows.value.map(row => ({
-    ...row,
-    ...row.cells.reduce((map, cell) => {
-      map[cell.columnKey] = cell
-      return map
-    }, {}),
-  })),
-)
+
+function findMatchedQuotaResultItem(normalizedList, hfNo, column, wpsNo = "") {
+  return findQuotaResultItemForCell(normalizedList, hfNo, column, wpsNo)
+}
 
 // 获取当前选中的计算类型
 const selectedComputeTypeValue = computed(() => {
@@ -732,6 +741,61 @@ function resetQuotaFormFields() {
   form.k2 = ""
 }
 
+function applyQuotaFormData(formData = {}) {
+  resetQuotaFormFields()
+  if (!formData || typeof formData !== "object") return
+
+  Object.keys(form).forEach(key => {
+    if (Object.prototype.hasOwnProperty.call(formData, key)) {
+      form[key] = formData[key] ?? ""
+    }
+  })
+
+  normalizeQuotaSelectFields()
+}
+
+function resolveOptionLabel(options = [], rawValue = "") {
+  const text = String(rawValue ?? "").trim()
+  if (!text) return ""
+
+  const optionsList = Array.isArray(options) ? options : []
+  if (optionsList.some(item => String(item?.label ?? "").trim() === text)) {
+    return text
+  }
+
+  const matchedByValue = optionsList.find(
+    item => String(item?.value ?? "").trim() === text,
+  )
+  return String(matchedByValue?.label ?? "").trim()
+}
+
+function resolveOptionValue(options = [], rawValue = "") {
+  const text = String(rawValue ?? "").trim()
+  if (!text) return ""
+
+  const optionsList = Array.isArray(options) ? options : []
+  if (optionsList.some(item => String(item?.value ?? "").trim() === text)) {
+    return text
+  }
+
+  const matchedByLabel = optionsList.find(
+    item => String(item?.label ?? "").trim() === text,
+  )
+  return String(matchedByLabel?.value ?? "").trim()
+}
+
+function normalizeQuotaSelectFields() {
+  if (form.method) {
+    form.method = resolveOptionLabel(methodOptions.value, form.method)
+  }
+  if (form.reinforcementType) {
+    form.reinforcementType = resolveOptionValue(
+      reinforcementTypeOptions.value,
+      form.reinforcementType,
+    )
+  }
+}
+
 // 根据当前计算类型同步动态下拉选项。
 function syncDynamicOptions() {
   methodOptions.value = isDType.value
@@ -743,16 +807,25 @@ function syncDynamicOptions() {
 }
 
 function syncMethodTypeByComputeType() {
-  if (isDType.value) {
-    const currentMethod = String(form.method ?? "").trim()
-    const hasCurrentMethod = methodOptions.value.some(
-      item => String(item?.label ?? "").trim() === currentMethod,
-    )
-    if (!hasCurrentMethod) {
-      form.method = String(methodOptions.value[0]?.label ?? "").trim()
-    }
+  if (!shouldShowMethodSelect.value && !isDType.value) {
+    form.method = ""
     return
   }
+
+  const currentMethod = String(form.method ?? "").trim()
+  const matchedLabel = resolveOptionLabel(methodOptions.value, currentMethod)
+
+  if (matchedLabel) {
+    form.method = matchedLabel
+    return
+  }
+
+  if (isDType.value && methodOptions.value.length) {
+    form.method = String(methodOptions.value[0]?.label ?? "").trim()
+    return
+  }
+
+  if (!currentMethod) return
 
   form.method = ""
 }
@@ -809,13 +882,25 @@ function syncQuotaComputeDictOptions() {
 
 const LH = ref("")
 
+function clearQuotaResultList() {
+  resultsList.value = []
+  resultColumns.value = []
+  resultGridRows.value = []
+  activeGridCellKey.value = ""
+  totalWeight.value = 0
+}
+
 // 获取定额计算结果列表，并转换成结果网格。
 async function fetchQuotaResultList() {
-  if (!LH.value) return
+  const hfNo = getExpandedPanelHfNoText()
+  if (!LH.value || !hfNo) {
+    clearQuotaResultList()
+    return
+  }
   try {
     const res = await getQuotaResultList({
       LH: LH.value,
-      hfNo: props.panelRowData?.hfNo || "",
+      hfNo,
       wpsNo: props.panelRowData?.wpsNo || "",
     })
 
@@ -826,11 +911,31 @@ async function fetchQuotaResultList() {
     buildResultGrid(list)
   } catch (error) {
     console.error("Error fetching quota result list:", error)
-    resultsList.value = []
-    resultColumns.value = []
-    resultGridRows.value = []
-    activeGridCellKey.value = ""
-    totalWeight.value = 0
+    clearQuotaResultList()
+  }
+}
+
+// 获取填写详情
+async function getDetailData() {
+  if (!LH.value || !getExpandedPanelHfNoText()) return
+
+  try {
+    const res = await GYHJXM013_G22_get({
+      lh: LH.value,
+      seamClt: getExpandedPanelHfNoText(),
+    })
+    if (res.code === 200) {
+      computeTypeSelect.value = resolveOptionLabel(
+        computeType.value,
+        res.data?.computeTypeSelect,
+      )
+      syncDynamicOptions()
+      applyQuotaFormData(res.data?.formData)
+      syncMethodTypeByComputeType()
+      await fetchQuotaComputeImage()
+    }
+  } catch (error) {
+    console.error("Error fetching quota detail data:", error)
   }
 }
 
@@ -845,6 +950,7 @@ async function fetchQuotaComputeImage() {
     const { data } = await getQuotaComputeImage({
       computeType: selectedComputeTypeValue.value,
       methodType: isDType.value ? getSelectedMethodValue() : "",
+      hfNo: props.panelRowData?.hfNo ?? "",    // ----------------PY  2026/10/18   增加焊缝输入；
     })
     computeTypeImageUrl.value = String(data?.imageUrl ?? "").trim()
   } catch (error) {
@@ -853,22 +959,52 @@ async function fetchQuotaComputeImage() {
   }
 }
 
-// 提取当前面板需要展示的节点编号列表。
+// 提取当前面板需要展示的节点编号列表（支持 A1~A5 展开为 A1,A2,...）。
 function getNodeList() {
-  const panelNodes = String(props.panelRowData?.hfNo ?? "")
-    .split(",")
-    .map(item => item.trim())
-    .filter(Boolean)
-
+  const panelNodes = expandHfNoItems(props.panelRowData?.hfNo ?? "")
   if (panelNodes.length) {
     return panelNodes
   }
 
   return [
     ...new Set(
-      resultsList.value.map(item => String(item?.hfNo ?? "").trim()).filter(Boolean),
+      resultsList.value.flatMap(item =>
+        expandHfNoItems(String(item?.hfNo ?? "")),
+      ),
     ),
   ]
+}
+
+function getExpandedPanelHfNoText() {
+  const expanded = expandHfNoItems(props.panelRowData?.hfNo ?? "")
+  if (expanded.length) {
+    return expanded.join(",")
+  }
+  return String(props.panelRowData?.hfNo ?? "").trim()
+}
+
+function normalizeHfVer(value = "") {
+  return String(value ?? "")
+    .trim()
+    .replace(/^Rev\.?/i, "")
+}
+
+function getHfVerByHfNo(hfNo = "") {
+  const target = String(hfNo ?? "").trim()
+  const row = props.panelRowData || {}
+  const children = Array.isArray(row.children) ? row.children : []
+  const matchedChild = children.find(
+    child => String(child?.hfNo ?? "").trim() === target,
+  )
+
+  if (matchedChild) {
+    return (
+      String(matchedChild.hfVer ?? "").trim() ||
+      normalizeHfVer(matchedChild.revStatus)
+    )
+  }
+
+  return String(row.hfVer ?? "").trim() || normalizeHfVer(row.revStatus)
 }
 
 // 将结果列表转换成“节点 x 焊接方法列”的表格结构。
@@ -894,21 +1030,19 @@ function buildResultGrid(list = []) {
   resultColumns.value = Array.from(columnMap.values())
 
   const nodeList = getNodeList()
-  resultGridRows.value = nodeList.map((hfNo, rowIndex) => ({
-    hfNo,
-    cells: resultColumns.value.map((column, columnIndex) => {
-      const expectedItem =
-        normalizedList[rowIndex * resultColumns.value.length + columnIndex]
-      const matchedItem =
-        normalizedList.find(item => {
-          return (
-            String(item?.hfNo ?? "").trim() === hfNo &&
-            getResultColumnSignature(item) === column.signature
-          )
-        }) ||
-        (getResultColumnSignature(expectedItem) === column.signature
-          ? expectedItem
-          : null)
+  const panelWpsNoList = String(props.panelRowData?.wpsNo ?? "")
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean)
+  resultGridRows.value = nodeList.map((hfNo, rowIndex) => {
+    const rowWpsNo = panelWpsNoList[rowIndex] || panelWpsNoList[0] || ""
+    const cells = resultColumns.value.map(column => {
+      const matchedItem = findMatchedQuotaResultItem(
+        normalizedList,
+        hfNo,
+        column,
+        rowWpsNo,
+      )
 
       return {
         cellKey: `${hfNo}-${column.columnKey}`,
@@ -917,22 +1051,25 @@ function buildResultGrid(list = []) {
         resultId: matchedItem?.id || "",
         LH: matchedItem?.LH || LH.value,
         hfNo,
-        wpsNo: matchedItem?.wpsNo || props.panelRowData?.wpsNo || "",
+        hfVer: matchedItem?.hfVer || getHfVerByHfNo(hfNo),
+        wpsNo: matchedItem?.wpsNo || rowWpsNo || "",
         weldProcess: column.weldProcess,
         mname: column.mname,
         packagestd: column.packagestd,
-        computedNum: toQuotaNumber(matchedItem?.computedNum),
+        computedNum: extractQuotaComputedNum(matchedItem),
       }
-    }),
-  }))
+    })
 
+    return {
+      hfNo,
+      cells,
+      ...Object.fromEntries(cells.map(cell => [cell.columnKey, cell])),
+    }
+  })
+
+  resultGridVersion.value += 1
   activeGridCellKey.value = resultGridRows.value[0]?.cells?.[0]?.cellKey || ""
   syncTotalWeightFromActiveColumn()
-}
-
-// 根据行对象和列键获取对应的结果单元格。
-function getGridCell(row, columnKey) {
-  return row?.[columnKey] || { cellKey: "", computedNum: 0 }
 }
 
 // 判断结果单元格是否处于激活状态。
@@ -990,12 +1127,19 @@ function averageTotalWeightToActiveColumn(value) {
 
 async function saveComputedResultItems() {
   try {
-    const res = await saveComputedRes(getFlatResultItems())
+    const res = await saveComputedRes({
+      list:getFlatResultItems(),
+      formList:form,
+      computeTypeSelect:computeTypeSelect.value
+    })
     if (res?.code !== 200) {
       ElMessage.error(res?.msg || "保存计算结果失败")
+      return false
     }
+    return true
   } catch (error) {
     ElMessage.error("保存计算结果失败")
+    return false
   }
 }
 
@@ -1007,11 +1151,13 @@ async function handleComputedNumBlur(cell) {
 
 // 将二维结果网格拍平成保存接口需要的一维数据。
 function getFlatResultItems() {
+  console.log(resultGridRows.value,'resultGridRows.value,resultGridRows.value')
   return resultGridRows.value.flatMap(row =>
     row.cells.map(cell => ({
       id: cell.id,
       LH: cell.LH,
       hfNo: cell.hfNo,
+      hfVer: cell.hfVer,
       wpsNo: cell.wpsNo,
       weldProcess: cell.weldProcess,
       mname: cell.mname,
@@ -1046,9 +1192,15 @@ function buildQuotaActionPayload(selectedItem) {
 
   return {
     LH: LH.value,
-    computeType: computeTypeSelect.value,
-    formData: { ...form },
+    computeType: selectedComputeTypeValue.value,
+    formData: {
+      ...form,
+      method:
+        getSelectedMethodValue() ||
+        resolveOptionValue(methodOptions.value, form.method),
+    },
     resultItems: sortedResultItems,
+    list: sortedResultItems,
   }
 }
 
@@ -1082,6 +1234,8 @@ async function handleActionClick(type) {
         deStatus: res?.data || "1",
       })
       ElMessage.success("保存结果成功")
+
+      await saveComputedResultItems()
     } catch (error) {
       ElMessage.error("保存结果失败")
     }
@@ -1113,11 +1267,18 @@ async function handleActionClick(type) {
         results: res.data,
       })
       syncTotalWeightFromActiveColumn()
+
     } else {
       selectedItem.computedNum = toQuotaNumber(res?.data)
       syncTotalWeightFromActiveColumn()
     }
     ElMessage.success(type === "average" ? "均分成功" : "计算成功")
+    const saved = await saveComputedResultItems()
+    if (saved) {
+      emits("refresh-joint-list", {
+        targetRow: props.panelRowData,
+      })
+    }
   } catch (error) {
     ElMessage.error(type === "average" ? "均分失败" : "计算失败")
   }
@@ -1138,7 +1299,7 @@ const imageUrl = ref("")
 async function getComputedImg() {
   if (!props.panelRowData?.hfNo) return
   const res = await GYHJXM013_G32_post({
-    hfNo: props.panelRowData?.hfNo || "",
+    hfNo: getExpandedPanelHfNoText(),
   })
   if (res?.code === 200) {
     imageUrl.value = import.meta.env.VITE_APP_BASE_API + res?.data || ""
@@ -1150,6 +1311,7 @@ onMounted(() => {
   syncQuotaComputeDictOptions()
   fetchQuotaResultList()
   getComputedImg()
+  getDetailData()
 })
 
 watch(
@@ -1180,10 +1342,11 @@ watch(
   () => [props.panelRowData?.id, props.panelRowData?.hfNo, props.panelRowData?.wpsNo],
   () => {
     resetQuotaFormFields()
+    computeTypeSelect.value = ""
     syncDynamicOptions()
-    syncMethodTypeByComputeType()
     fetchQuotaComputeImage()
     fetchQuotaResultList()
+    getDetailData()
   },
 )
 
@@ -1194,6 +1357,13 @@ watch(
   },
   { deep: true },
 )
+
+
+
+// 保存
+const setSave = async()=>{
+await saveComputedResultItems()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -1365,4 +1535,19 @@ watch(
     width: 100%;
   }
 }
+
+.btns {
+        display: flex;
+        gap: 10px;
+
+        .btn {
+          @include common-box-shadow;
+        }
+      }
+
+      .btnList{
+        display: flex;
+        align-items: center;
+        justify-content: right;
+      }
 </style>

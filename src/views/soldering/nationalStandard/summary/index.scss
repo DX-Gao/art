@@ -428,3 +428,16 @@
 // :deep(.el-table .el-table__row) {
 //   background: url(./img/mr.svg) !important;
 // }
+
+.exception {
+  border-radius: 4px;
+  // border: 1px solid #ffa39e;
+  // background: #fff1f0;
+  padding: 2px 8px;
+  display: flex;
+  width: 72px;
+  justify-content: center;
+  align-items: center;
+  // color: #f5222d;
+  font-size: 16px;
+}

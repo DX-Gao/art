@@ -741,7 +741,7 @@ const handlePlanRowClick = (row) => {
   }
 };
 const updateSort = async (row) => {
-  // console.log(row, prop, newValue, "1111111111111111");
+
   closeRow.value = row;
   try {
     progressBar.value?.start();

@@ -10,6 +10,16 @@ export function listUser(query) {
   })
 }
 
+
+export function GYHJXM003_G15_get(query) {
+  return request({
+    url: '/project/vdTcPrBasicinfo/GYHJXM003_G15_get',
+    method: 'get',
+    params: query
+  })
+}
+
+
 // 查询用户详细
 export function getUser(userId) {
   return request({
